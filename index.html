@@ -42,14 +42,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d2b33;font-family:
 /* 到廟外：固定顯示在右上角按鈕欄（音樂／縮放下方），參拜中與圓滿後都看得到、點得到 */
 #btnOutside{min-height:36px;padding:6px 14px;border-radius:999px;border:1.5px solid #e9c46a;background:rgba(43,18,10,.86);color:#ffe2a8;font-family:inherit;font-size:13.5px;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #btnOutside:active{background:rgba(120,40,20,.92);transform:scale(.97)}
-/* 跑馬燈 LED 燈牌：進香團來訪時在上方捲動顯示來訪團名、隨行陣頭與現在狀態；
-   黑底點陣燈板＋紅色 LED 發光字，文字上下置中，位置避開右上角按鈕不重疊 */
-#marquee{position:fixed;left:8px;right:8px;top:calc(168px + env(safe-area-inset-top,0px));z-index:25;height:38px;border-radius:10px;border:2px solid #2b0a0a;background-color:#0d0303;background-image:radial-gradient(rgba(255,70,45,.18) 1px,transparent 1.5px);background-size:5px 5px;color:#ff4028;overflow:hidden;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 0 18px rgba(255,50,30,.16);display:none}
-#marquee .mqTrack{display:flex;align-items:center;height:100%;width:max-content;white-space:nowrap;will-change:transform;animation:mqScroll 18s linear infinite}
-#marquee .mqText{display:inline-flex;align-items:center;height:100%;padding:0 56px 0 12px;font-size:15px;font-weight:900;letter-spacing:.14em;line-height:1;text-align:center;color:#ff4028;text-shadow:0 0 5px rgba(255,64,40,.95),0 0 12px rgba(255,64,40,.65),0 0 22px rgba(255,64,40,.4)}
-@keyframes mqScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){#marquee .mqTrack{animation:none}}
-body.marqueeOn #toast{top:calc(212px + env(safe-area-inset-top,0px))}
+#toast{top:calc(212px + env(safe-area-inset-top,0px))}
 #toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:rgba(43,18,10,.9);border:1px solid #d4a44a;color:#ffe2a8;border-radius:12px;padding:7px 13px;font-size:13.5px;font-weight:700;text-align:center;max-width:84vw;display:none;pointer-events:none;line-height:1.5}
 #bubble{position:fixed;z-index:25;background:#fffaf0;color:#4a2410;border:1.5px solid #b98a3e;border-radius:14px;padding:7px 11px;font-size:13px;font-weight:700;max-width:210px;display:none;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.3);line-height:1.55}
 #bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:#b98a3e;border-bottom:0}
@@ -143,7 +136,7 @@ body.marqueeOn #toast{top:calc(212px + env(safe-area-inset-top,0px))}
 /* 欣賞廟宇外觀：莊嚴的上下漸層與題字，參拜介面先隱藏 */
 #exterior{position:fixed;inset:0;z-index:26;display:none;pointer-events:none}
 body.viewing #exterior{display:block}
-body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint,body.viewing #btnAction,body.viewing #btnOutside,body.viewing #marquee{display:none!important}
+body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint,body.viewing #btnAction,body.viewing #btnOutside{display:none!important}
 .extTop{position:absolute;top:0;left:0;right:0;padding:calc(34px + env(safe-area-inset-top,0px)) 16px 64px;text-align:center;background:linear-gradient(180deg,rgba(20,8,4,.62),rgba(20,8,4,0))}
 .extTitle{font-size:40px;font-weight:900;letter-spacing:.42em;text-indent:.42em;color:#f6d98a;text-shadow:0 2px 14px rgba(0,0,0,.75),0 0 34px rgba(212,164,74,.45)}
 .extSub{margin-top:8px;font-size:15.5px;font-weight:700;letter-spacing:.18em;color:#fff3d6;text-shadow:0 1px 8px rgba(0,0,0,.8)}
@@ -177,7 +170,6 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <body>
 <div id="scene"></div>
 <div id="hud"><span id="hudText">準備參拜</span><span class="dots" id="hudDots"></span></div>
-<div id="marquee" role="status" aria-label="來訪進香團跑馬燈"><div class="mqTrack" id="mqTrack"><span class="mqText" id="mqText1"></span><span class="mqText" id="mqText2" aria-hidden="true"></span></div></div>
 <div id="sideBtns">
   <div class="zoomRow">
     <button class="sideBtn" id="btnMusic" aria-label="音樂開關">♪</button>
@@ -219,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.20</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.21</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -248,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.20</div>
+    <div id="verTag">新版 v7.21</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -6212,37 +6204,40 @@ function desat(color,f){ /* 顏色往灰靠，衣物不再卡通飽和 */
 }
 function cssColor(color,f){var c=shadeHex(color,f==null?1:f);return "rgb("+((c>>16)&255)+","+((c>>8)&255)+","+(c&255)+")";}
 var TEX_MAT_CACHE={};
-function texMat(color,kind,rough){
-  var key=color+"|"+kind+"|"+rough;
-  if(TEX_MAT_CACHE[key])return TEX_MAT_CACHE[key];
+var KIND_TEX_CACHE={};
+/* 共用灰階紋理＋材質顏色染色：布紋／髮絲／皮膚／百褶各一份貼圖全場共用，
+   不再每位香客每種顏色各建一張 256 貼圖。繪製時切換貼圖次數大減、
+   進場建人物也不再逐張畫布，電腦版人物不再被貼圖拖卡；顏色與紋理長相不變。 */
+function kindTex(kind){
+  var kk=(kind==="hair"||kind==="skin"||kind==="pleat")?kind:"fabric";
+  if(KIND_TEX_CACHE[kk])return KIND_TEX_CACHE[kk];
   var tex=canvasTex(256,256,function(g,w,h){
-    g.fillStyle=cssColor(color,1);g.fillRect(0,0,w,h);
-    if(kind==="hair"){
+    g.fillStyle="#ffffff";g.fillRect(0,0,w,h);
+    if(kk==="hair"){
       for(var i=0;i<110;i++){
         var x=(i*37)%w+((i*13)%7)-3;
-        g.strokeStyle=cssColor(color,i%3===0?1.45:0.62);
+        g.strokeStyle=i%3===0?"#ffffff":"#6e6e6e";
         g.globalAlpha=i%3===0?0.5:0.65;g.lineWidth=i%4===0?2:1.2;
         g.beginPath();g.moveTo(x,-4);
         g.bezierCurveTo(x+5,h*0.33,x-5,h*0.66,x+3,h+4);g.stroke();
       }
       g.globalAlpha=1;
-    }else if(kind==="skin"){
-      /* 膚色帶一點血色與毛孔細紋，不再是一片死白 */
+    }else if(kk==="skin"){
       var sg=g.createLinearGradient(0,0,w,h);
-      sg.addColorStop(0,cssColor(color,1.06));sg.addColorStop(0.55,cssColor(color,1));
-      sg.addColorStop(1,cssColor(color,0.93));
+      sg.addColorStop(0,"#ffffff");sg.addColorStop(0.55,"#f7f2ee");
+      sg.addColorStop(1,"#e9e2dc");
       g.fillStyle=sg;g.fillRect(0,0,w,h);
       for(var j=0;j<1400;j++){
-        g.fillStyle=j%5===0?"rgba(190,110,90,0.20)":cssColor(color,j%2?0.93:1.06);
+        g.fillStyle=j%5===0?"rgba(190,110,90,0.20)":(j%2?"#e2d8d0":"#ffffff");
         g.globalAlpha=0.16;
         g.fillRect((j*53)%w,(j*97)%h,2,2);
       }
       g.globalAlpha=1;
-    }else if(kind==="pleat"){
-      /* 裙襬百褶：直條明暗做出一摺一摺的垂墜感 */
+    }else if(kk==="pleat"){
       for(var px=0;px<w;px++){
-        var ph=0.78+0.34*Math.abs(Math.sin(px/w*Math.PI*8));
-        g.fillStyle=cssColor(color,ph);g.fillRect(px,0,1,h);
+        var ph=0.7+0.3*Math.abs(Math.sin(px/w*Math.PI*8));
+        var v=Math.round(ph*255);
+        g.fillStyle="rgb("+v+","+v+","+v+")";g.fillRect(px,0,1,h);
       }
       for(var py=0;py<h;py+=3){g.fillStyle="rgba(0,0,0,0.07)";g.fillRect(0,py,w,1);}
       var hemG=g.createLinearGradient(0,h*0.8,0,h);
@@ -6251,28 +6246,33 @@ function texMat(color,kind,rough){
     }else{
       for(var y=0;y<h;y+=3){g.fillStyle="rgba(0,0,0,0.09)";g.fillRect(0,y,w,1);}
       for(var x2=0;x2<w;x2+=3){g.fillStyle="rgba(255,255,255,0.055)";g.fillRect(x2,0,1,h);}
-      for(var f2=0;f2<8;f2++){
+      for(var f2=0;f2<16;f2++){
         var grd=g.createLinearGradient(f2*16,0,f2*16+16,0);
         grd.addColorStop(0,"rgba(0,0,0,0.10)");grd.addColorStop(0.5,"rgba(255,255,255,0.05)");grd.addColorStop(1,"rgba(0,0,0,0.10)");
         g.fillStyle=grd;g.fillRect(f2*16,0,16,h);
       }
       for(var n=0;n<500;n++){
-        g.fillStyle=cssColor(color,n%2?0.9:1.1);g.globalAlpha=0.14;
+        g.fillStyle=n%2?"#d9d9d9":"#ffffff";g.globalAlpha=0.14;
         g.fillRect((n*41)%w,(n*83)%h,2,1);
       }
       g.globalAlpha=1;
     }
   });
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-  tex.repeat.set(kind==="hair"?2:3,kind==="hair"?1:2);
+  tex.repeat.set(kk==="hair"?2:3,kk==="hair"?1:2);
+  KIND_TEX_CACHE[kk]=tex;return tex;
+}
+function texMat(color,kind,rough){
+  var key=color+"|"+kind+"|"+rough;
+  if(TEX_MAT_CACHE[key])return TEX_MAT_CACHE[key];
+  var tex=kindTex(kind);
+  /* 灰階紋理平均略暗，染色補一點亮度，衣色膚色髮色維持原樣 */
+  var tint=shadeHex(color,kind==="hair"?1.14:(kind==="pleat"?1.1:(kind==="skin"?1.04:1.05)));
   var m;
   if(kind==="skin"){
-    /* 皮膚低粗糙度帶一點油潤光澤，近看不像塑膠（不用物理材質，避免手機卡頓） */
-    m=new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:0.006,roughness:rough==null?0.5:rough,metalness:0,envMapIntensity:0.55});
+    m=new THREE.MeshStandardMaterial({color:tint,map:tex,bumpMap:tex,bumpScale:0.006,roughness:rough==null?0.5:rough,metalness:0,envMapIntensity:0.55});
   }else{
-    /* 粗糙度圖不可用深色貼圖本身（深色=低粗糙度，頭髮衣物會變塑膠亮面），
-       改用近白顆粒圖；頭髮與布料粗糙度墊高、環境反射收低，霧面自然 */
-    m=new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:kind==="hair"?0.012:0.02,
+    m=new THREE.MeshStandardMaterial({color:tint,map:tex,bumpMap:tex,bumpScale:kind==="hair"?0.012:0.02,
       roughness:Math.max(rough==null?0.86:rough,kind==="hair"?0.9:0.88),
       metalness:0,envMapIntensity:kind==="hair"?0.12:0.18});
   }
@@ -6338,7 +6338,7 @@ function lacquerMat(color){
    幾千個零件不再各建一份，載入與選信徒都快很多 */
 var UNIT_SPHERE=null;
 function unitSphere(){
-  if(!UNIT_SPHERE){UNIT_SPHERE=new THREE.SphereGeometry(1,14,10); /* 電腦手機同一細分：幾千零件的頂點量直接少四成，輪廓一樣圓滑 */ /* 輪廓更圓滑逼真，共用幾何不增加繪製次數 */UNIT_SPHERE.userData.shared=true;}
+  if(!UNIT_SPHERE){UNIT_SPHERE=new THREE.SphereGeometry(1,12,8); /* 電腦手機同一細分：幾千零件的頂點量直接少四成，輪廓一樣圓滑 */ /* 輪廓更圓滑逼真，共用幾何不增加繪製次數 */UNIT_SPHERE.userData.shared=true;}
   return UNIT_SPHERE;
 }
 function ell(rx,ry,rz,material,x,y,z,parent){
@@ -6349,7 +6349,7 @@ function ell(rx,ry,rz,material,x,y,z,parent){
 }
 /* 從關節往下垂的肢段（上粗下細） */
 function limbDown(parent,yOff,len,rTop,rBottom,material){
-  var m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,len,12),material);
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,len,9),material);
   m.position.y=yOff-len/2;m.castShadow=true;m.receiveShadow=true;
   parent.add(m);return m;
 }
@@ -6467,6 +6467,14 @@ function mergeRigidParts(root){
       gr.items.forEach(function(o){parent.remove(o);});
       parent.add(mesh);
     });
+  });
+}
+/* 零件矩陣凍結：零件相對關節/群組不動時，每格只算關節、不逐件重算矩陣。
+   except 是會自己移位的零件（如裙腰），保留自動更新。 */
+function freezeLeaves(root,except){
+  if(!root)return;
+  root.traverse(function(o){
+    if(o.isMesh&&o!==except){o.updateMatrix();o.matrixAutoUpdate=false;}
   });
 }
 /* 筊杯：月彎型木筊——俯視是彎月弧形（外弧凸、內弧凹、兩端尖角），
@@ -8244,7 +8252,7 @@ function robeTexture(base,accent,motif){
    那正是舊版看起來像面具、圓瞪眼、香腸嘴的原因。
    五官比例依真人三庭：眉約在頭高上段、眼在中線、鼻底與下巴等距。 */
 function makeHeadMesh(rx,ry,rz,material,jaw){
-  var geo=new THREE.SphereGeometry(1,42,30);
+  var geo=new THREE.SphereGeometry(1,26,19); /* 頭型細分收斂：輪廓一樣圓，人物頂點大減 */
   var pos=geo.attributes.position;
   jaw=jaw==null?0.17:jaw;
   for(var i=0;i<pos.count;i++){
@@ -8528,7 +8536,7 @@ function faceFeatures(g,opts){
   var skinDark=texMat(shadeHex(opts.skin,0.9),"skin",0.6);
   var earScale=opts.earScale||1;
   /* 貼合頭型的臉面層：邊緣透明，側面看不出一張面具 */
-  var patchGeo=new THREE.PlaneGeometry(rx*1.84,ry*1.86,36,36);
+  var patchGeo=new THREE.PlaneGeometry(rx*1.84,ry*1.86,18,18);
   var pp=patchGeo.attributes.position;
   for(var i=0;i<pp.count;i++){
     var px=pp.getX(i),py=pp.getY(i);
@@ -8596,7 +8604,7 @@ function faceFeatures(g,opts){
 function tubeBetween(parent,a,b,rA,rB,material,bulgeScale){
   var va=new THREE.Vector3(a[0],a[1],a[2]),vb=new THREE.Vector3(b[0],b[1],b[2]);
   var dir=vb.clone().sub(va),len=dir.length();
-  var seg=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,len,20),material);
+  var seg=new THREE.Mesh(new THREE.CylinderGeometry(rB,rA,len,10),material);
   seg.position.copy(va).add(vb).multiplyScalar(0.5);
   seg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
   seg.castShadow=true;seg.receiveShadow=true;parent.add(seg);
@@ -12582,10 +12590,14 @@ function buildHand(skinMat,side,h,opts){
       thumbG.rotation.z=side*(0.36-0.28*tgk);  /* 合十拇指貼食指側，不外張 */
       thumbG.rotation.x=-(0.08+0.5*tgk);
       thumbMid.rotation.x=-(0.05+0.6*tgk);
+      /* 指節矩陣凍結、只在握姿改變時重算：幾十位人物不再每格重算手指 */
+      fingerG.updateMatrix();thumbG.updateMatrix();thumbMid.updateMatrix();
+      fingerJoints.forEach(function(fj){fj.joints.forEach(function(jt){jt.updateMatrix();});});
     };
     hand.userData.setGrip(gripK,gripK);
     hand.userData.fingerG=fingerG;hand.userData.thumbG=thumbG;
     hand.userData.side=side;hand.userData.baseGripK=gripK;
+    hand.traverse(function(o){if(o!==hand){o.updateMatrix();o.matrixAutoUpdate=false;}});
     return hand;
   }
   /* 手腕（接前臂，略扁）與手掌：掌心有大魚際（拇指根）與小魚際 */
@@ -12644,6 +12656,7 @@ function buildHand(skinMat,side,h,opts){
     }
     tParent=tNext;
   }
+  hand.traverse(function(o){if(o!==hand){o.updateMatrix();o.matrixAutoUpdate=false;}});
   return hand;
 }
 function buildHuman(cfg){
@@ -12681,7 +12694,7 @@ function buildHuman(cfg){
     ell(h*0.034,h*0.072,h*0.037,legMat,0,-shinLen*0.24,-h*0.01,knee);
     limbDown(knee,0,shinLen,h*0.034,h*0.023,legMat);
     if(!cfg.skirt){
-      var cuff=new THREE.Mesh(new THREE.TorusGeometry(h*0.03,h*0.01,8,18),bottomMat);
+      var cuff=new THREE.Mesh(new THREE.TorusGeometry(h*0.03,h*0.01,8,12),bottomMat);
       cuff.rotation.x=Math.PI/2;cuff.position.y=-shinLen+h*0.018;knee.add(cuff);
     }else if(child){
       limbDown(knee,-shinLen+h*0.085,h*0.085,h*0.024,h*0.021,texMat(0xf6efdd,"fabric",0.9));
@@ -12706,7 +12719,7 @@ function buildHuman(cfg){
     [[h*0.168,-skirtLen],[h*0.14,-skirtLen*0.66],[h*0.112,-skirtLen*0.3],[h*0.086,-h*0.01],[h*0.078,h*0.035]].forEach(function(p){
       skirtPts.push(new THREE.Vector2(p[0],p[1]));
     });
-    var skirtGeo=new THREE.LatheGeometry(skirtPts,40);
+    var skirtGeo=new THREE.LatheGeometry(skirtPts,32);
     var posAttr=skirtGeo.attributes.position;
     for(var vi=0;vi<posAttr.count;vi++){
       var vx=posAttr.getX(vi),vz=posAttr.getZ(vi);
@@ -12720,9 +12733,9 @@ function buildHuman(cfg){
     var skirt=new THREE.Mesh(skirtGeo,texMat(cfg.bottom,"pleat",0.86));
     skirt.castShadow=true;skirt.receiveShadow=true;skirt.userData.noMerge=true; /* 裙襬頂點會動，不合併 */
     skirtGroup.add(skirt);
-    var hem=new THREE.Mesh(new THREE.TorusGeometry(h*0.168,h*0.008,8,36),texMat(0xf6e8c8,"fabric",0.85));
+    var hem=new THREE.Mesh(new THREE.TorusGeometry(h*0.168,h*0.008,8,24),texMat(0xf6e8c8,"fabric",0.85));
     hem.rotation.x=Math.PI/2;hem.position.y=-skirtLen;hem.scale.set(1,0.9,1);skirtGroup.add(hem);
-    var waist=new THREE.Mesh(new THREE.TorusGeometry(h*0.074,h*0.0065,8,28),texMat(shadeHex(cfg.bottom,0.9),"fabric",0.85));
+    var waist=new THREE.Mesh(new THREE.TorusGeometry(h*0.074,h*0.0065,8,20),texMat(shadeHex(cfg.bottom,0.9),"fabric",0.85));
     waist.rotation.x=Math.PI/2;waist.scale.set(1,0.8,1);waist.position.y=h*0.02;
     skirtGroup.add(waist);skirtWaistRef=waist;
   }
@@ -12734,7 +12747,7 @@ function buildHuman(cfg){
   [[h*0.084,0],[waistR,torsoLen*0.34],[chestR,torsoLen*0.68],[h*0.076,torsoLen*0.92],[h*0.04,torsoLen]].forEach(function(p){
     torsoPts.push(new THREE.Vector2(p[0],p[1]));
   });
-  var torso=new THREE.Mesh(new THREE.LatheGeometry(torsoPts,28),topMat);
+  var torso=new THREE.Mesh(new THREE.LatheGeometry(torsoPts,20),topMat);
   torso.scale.z=0.72;torso.castShadow=true;torso.receiveShadow=true;torsoG.add(torso);
   /* 上衣下襬：垂下來蓋住裙腰／褲頭，彎腰跪拜時跟著上身一起動，
      腰部與裙子之間不再出現分離的圓環與空隙 */
@@ -12742,7 +12755,7 @@ function buildHuman(cfg){
   [[h*0.094,-h*0.06],[h*0.092,-h*0.02],[h*0.084,h*0.03],[h*0.072,h*0.09]].forEach(function(p){
     tailPts.push(new THREE.Vector2(p[0],p[1]));
   });
-  var shirtTail=new THREE.Mesh(new THREE.LatheGeometry(tailPts,28),topMat);
+  var shirtTail=new THREE.Mesh(new THREE.LatheGeometry(tailPts,20),topMat);
   shirtTail.scale.z=0.74;shirtTail.castShadow=true;shirtTail.receiveShadow=true;torsoG.add(shirtTail);
   [-1,1].forEach(function(s){
     var shSlope=ell(h*0.04,h*0.02,h*0.034,topMat,s*shoulderX*0.8,torsoLen*0.95,0,torsoG);
@@ -12768,7 +12781,7 @@ function buildHuman(cfg){
     var belly=ell(h*0.09,h*0.118,h*0.084,topMat,0,torsoLen*0.3,h*0.062,torsoG);
     belly.rotation.x=0.1;
     ell(h*0.082,h*0.08,h*0.072,topMat,0,torsoLen*0.1,h*0.048,torsoG);
-    var bellyBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.088,h*0.009,8,28),
+    var bellyBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.088,h*0.009,8,20),
       texMat(shadeHex(cfg.top,0.82),"fabric",0.85));
     bellyBand.rotation.x=Math.PI/2-0.35;bellyBand.position.set(0,torsoLen*0.44,h*0.045);
     bellyBand.scale.set(1,0.82,1);torsoG.add(bellyBand); /* 肚子上方的孕婦裝腰線 */
@@ -12778,7 +12791,7 @@ function buildHuman(cfg){
     var fold=ell(h*0.007,torsoLen*0.36,h*0.008,foldMat,fx*h,torsoLen*0.48,-h*0.056,torsoG);
     fold.rotation.z=fx*0.8;
   });
-  var hemBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.08,h*0.006,8,28),foldMat);
+  var hemBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.08,h*0.006,8,20),foldMat);
   hemBand.rotation.x=Math.PI/2;hemBand.position.y=torsoLen*0.06;hemBand.scale.set(1,0.74,1);
   torsoG.add(hemBand);
   /* 手臂：肩膀在身體外側，袖子貼合手臂，手掌完整露在身側 */
@@ -12804,7 +12817,7 @@ function buildHuman(cfg){
       /* 長袖到手腕，袖口在腕上，不在腰邊出現一圈白環 */
       limbDown(el,0,foreLen,h*0.021,h*0.015,topMat);
       ell(h*0.019,h*0.046,h*0.019,topMat,0,-foreLen*0.3,-h*0.002,el);
-      var cuff2=new THREE.Mesh(new THREE.TorusGeometry(h*0.019,h*0.007,8,20),
+      var cuff2=new THREE.Mesh(new THREE.TorusGeometry(h*0.019,h*0.007,8,14),
         texMat(shadeHex(cfg.top,0.68),"fabric",0.85)); /* 袖口用衣色深一階，不再是白色一圈像白手套 */
       cuff2.rotation.x=Math.PI/2;cuff2.position.y=-foreLen+h*0.012;el.add(cuff2);
     }
@@ -12816,7 +12829,7 @@ function buildHuman(cfg){
   var armL=makeArm(-1),armR=makeArm(1);
   /* 頭與五官：單一自然頭型＋柔和五官，不再堆疊眼球、鼻子、嘴唇零件 */
   var headG=new THREE.Group();headG.position.y=torsoLen+h*0.018;torsoG.add(headG);
-  var neck=cyl(headR*0.26,headR*0.34,headR*0.78,skin,0,headR*0.12,0,headG,16,0.6);
+  var neck=cyl(headR*0.26,headR*0.34,headR*0.78,skin,0,headR*0.12,0,headG,10,0.6);
   neck.material=skinMat;
   /* 頸根自然收進衣領，不再是一圈甜甜圈 */
   ell(headR*0.46,headR*0.2,headR*0.38,skinMat,0,-headR*0.14,-headR*0.05,headG);
@@ -12827,7 +12840,7 @@ function buildHuman(cfg){
     serene:false,blush:female,mood:cfg.mood||"calm"});
   /* 髮型：髮帽貼合頭型、額前留髮際，不用一塊瀏海壓住臉 */
   function hairCap(theta,tilt){
-    var cap=new THREE.Mesh(new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,theta),hairMat);
+    var cap=new THREE.Mesh(new THREE.SphereGeometry(1,22,14,0,Math.PI*2,0,theta),hairMat);
     cap.scale.set(rx*1.05,headR*1.04,rz*1.06);
     cap.position.set(0,cy+headR*0.04,-rz*0.04);
     cap.rotation.x=tilt;cap.castShadow=true;headG.add(cap);
@@ -12874,7 +12887,7 @@ function buildHuman(cfg){
       new THREE.Vector3(0,cy-headR*0.95,-rz*1.22),
       new THREE.Vector3(0,cy-headR*1.9,-rz*1.05)
     ]);
-    var pony=new THREE.Mesh(new THREE.TubeGeometry(ponyCurve,18,headR*0.3,10),hairMat);
+    var pony=new THREE.Mesh(new THREE.TubeGeometry(ponyCurve,14,headR*0.3,8),hairMat);
     pony.castShadow=true;headG.add(pony);
     ell(headR*0.26,headR*0.42,headR*0.26,hairMat,0,cy-headR*2.05,-rz*1.0,headG);
     sph(headR*0.17,0xc22e2e,0,cy+headR*0.74,-rz*0.78,headG,1,0.85,1,0.7);
@@ -12899,7 +12912,7 @@ function buildHuman(cfg){
         new THREE.Vector3(s*rx*1.16,cy-headR*0.86,rz*0.02),
         new THREE.Vector3(s*rx*1.05,cy-headR*1.34,rz*0.12)
       ]);
-      var tail=new THREE.Mesh(new THREE.TubeGeometry(curve,16,headR*0.2,10),hairMat);
+      var tail=new THREE.Mesh(new THREE.TubeGeometry(curve,12,headR*0.2,8),hairMat);
       tail.castShadow=true;headG.add(tail);
       ell(headR*0.17,headR*0.27,headR*0.17,hairMat,s*rx*1.05,cy-headR*1.42,rz*0.12,headG);
       sph(headR*0.13,0xd94f6a,s*rx*0.98,cy+headR*0.58,-rz*0.08,headG,1,0.8,1,0.8);
@@ -12912,11 +12925,11 @@ function buildHuman(cfg){
   }
   if(cfg.hat){
     var hatMat=texMat(0x3a3f4a,"fabric",0.85);
-    var brim=cyl(headR*1.3,headR*1.36,headR*0.14,0x3a3f4a,0,cy+headR*0.84,0,headG,22,0.85);
+    var brim=cyl(headR*1.3,headR*1.36,headR*0.14,0x3a3f4a,0,cy+headR*0.84,0,headG,16,0.85);
     brim.material=hatMat;
-    var crown=cyl(headR*0.82,headR*0.97,headR*0.74,0x4a4238,0,cy+headR*1.24,0,headG,22,0.85);
+    var crown=cyl(headR*0.82,headR*0.97,headR*0.74,0x4a4238,0,cy+headR*1.24,0,headG,16,0.85);
     crown.material=texMat(0x4a4238,"fabric",0.85);
-    var band=cyl(headR*0.99,headR*1.0,headR*0.2,0x8f1d22,0,cy+headR*0.96,0,headG,22,0.8);
+    var band=cyl(headR*0.99,headR*1.0,headR*0.2,0x8f1d22,0,cy+headR*0.96,0,headG,16,0.8);
     band.material=texMat(0x8f1d22,"fabric",0.8);
     sph(headR*0.14,0xd4a44a,0,cy+headR*1.66,0,headG,1,1,1,0.4);
   }
@@ -12933,6 +12946,9 @@ function buildHuman(cfg){
   });
   mergeRigidParts(g); /* 同關節同材質零件合併，姿勢不變、繪製次數大減 */
   g.add(blobShadow(h*0.36)); /* 腳下柔影，站穩地面 */
+  /* 人物零件相對關節不動：矩陣凍結，每格只算關節不再逐件重算，電腦版人物順很多。
+     裙腰會跟著彎腰移位，保留自動更新。 */
+  freezeLeaves(g,skirtWaistRef);
   return human;
 }
 var POSES={
@@ -13214,7 +13230,9 @@ function updateHuman(hu,dt,walking,speedF){
     var prayFamily=["pray","bow","kneel","kneelBow","incense","sitPray","sitBow",
       "hold","kneelHold","kneelHoldBow","handoff","suitPray","wipeTear"].indexOf(hu.pose)>=0;
     var tgk=prayFamily?Math.max(gk,0.55):gk; /* 合十拇指貼食指側併攏，不橫壓堆疊在掌前 */
-    if(ud.setGrip)ud.setGrip(gk,tgk); /* 逐節捲握：併攏、真人比例、握香握物正確 */
+    if(ud.setGrip&&(ud.__gk==null||Math.abs(gk-ud.__gk)>0.004||Math.abs(tgk-ud.__tgk)>0.004)){
+      ud.__gk=gk;ud.__tgk=tgk;ud.setGrip(gk,tgk); /* 握姿沒變不重算手指，逐節捲握照常 */
+    }
   });
   var torsoT=p.torso,headT=p.head;
   if(hu.pose==="wipeTear"){
@@ -13660,6 +13678,7 @@ function decorateVisitor(hu,kind){
     out.caneGroup=wg;
   }
   mergeRigidParts(hu.g); /* 輪椅、嬰兒車、拐杖等配件一併合併，輪子群組照常轉 */
+  freezeLeaves(hu.g,hu.skirtWaist);
   return out;
 }
 function visitorActPose(npc,act){
@@ -15412,7 +15431,7 @@ function updateNPCs(dt,t){
     if(npc.hiddenByPerf||npc.qualityHidden||npc.crowdState==="out"){npc.human.g.visible=false;return;}
     dt=baseDt+(npc.perfAcc||0);
     /* 遠處香客隔次更新（時間累積，速度不變慢），近處與主角永遠即時 */
-    if(isSmooth()&&camera&&!npc.talking){
+    if(isSmooth()&&IS_MOBILE&&camera&&!npc.talking){ /* 電腦版遠處香客也每格更新，動作不跳 */
       var fdx=npc.human.g.position.x-camera.position.x;
       var fdz=npc.human.g.position.z-camera.position.z;
       if(fdx*fdx+fdz*fdz>256&&((frameCount+npcIdx)%2===0)){
@@ -15745,7 +15764,7 @@ function buildParadePerson(role,topCol,bottomCol,skinCol,hairCol,hatKind,idx,hSc
   }
   /* 寫實人物網格多，進香團關閉投影，畫面與音樂才不卡 */
   g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-  mergeRigidParts(g);
+  mergeRigidParts(g);freezeLeaves(g,human.skirtWaist);
   return person;
 }
 function buildSedan(){
@@ -15806,7 +15825,7 @@ function buildSedan(){
     sph(0.06,0x7fb069,sd*0.5,0.98,0.7,rock,1,0.7,1,0.9);
   });
   g.traverse(function(o){if(o.isMesh&&o.geometry&&o.geometry.boundingSphere===null)o.castShadow=true;});
-  mergeRigidParts(g);
+  mergeRigidParts(g);freezeLeaves(g,null);
   return {g:g,rock:rock,lanterns:lanterns2,deity:deity};
 }
 function drawParadeBanner(person,temple){
@@ -15842,7 +15861,7 @@ function buildParadeGeneral(faceColor,robeBase,armorCss,weapon){
   [[0.03,-1.0],[0.58,-1.0],[0.57,-0.8],[0.52,-0.42],[0.46,-0.02],[0.43,0.08]].forEach(function(pt){
     skirtPts.push(new THREE.Vector2(pt[0],pt[1]));
   });
-  var skirtGeo=new THREE.LatheGeometry(skirtPts,40);
+  var skirtGeo=new THREE.LatheGeometry(skirtPts,32);
   var skPos=skirtGeo.attributes.position;
   for(var svi=0;svi<skPos.count;svi++){
     var svx=skPos.getX(svi),svz=skPos.getZ(svi),svy=skPos.getY(svi);
@@ -16079,7 +16098,7 @@ function buildParadeGeneral(faceColor,robeBase,armorCss,weapon){
   });
   /* 進香團關閉投影，避免拖慢畫面 */
   g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-  mergeRigidParts(g);
+  mergeRigidParts(g);freezeLeaves(g,null);
   return {g:g,sway:sway,torsoG:torsoG,headG:headG,armSpear:armSpear,armFlag:armFlag,
     spearG:spearG,shoes:shoes,backFlags:backFlags,skirtG:skirtG,
     crownFeathers:crown.feathers,amp:0,phase:Math.random()*6.28,offset:0,lat:0};
@@ -16114,7 +16133,7 @@ function troupePerson(parent,x,topCol,bottomCol,skinCol,hatCol){
   /* 雙臂自然垂身側微彎，不僵直貼身 */
   human.armL.sh.rotation.z=-0.13;human.armR.sh.rotation.z=0.13;
   human.armL.el.rotation.x=-0.3;human.armR.el.rotation.x=-0.3;
-  mergeRigidParts(g);
+  mergeRigidParts(g);freezeLeaves(g,human.skirtWaist);
   return {g:g,human:human,armL:human.armL.sh,armR:human.armR.sh,
     elL:human.armL.el,elR:human.armR.el,
     legL:human.legL,legR:human.legR,head:human.headG,torsoG:human.torsoG};
@@ -17363,7 +17382,7 @@ function updateParadeOne(P,dt,t){
       (Math.sin(t*0.35+m.phase)>0.3?"sitTea":(Math.sin(t*0.35+m.phase)<-0.4?"sitChat":"sit")):
       (m.role==="devotee"?"pray":"idle");
     var mdx=m.g.position.x-(camera?camera.position.x:0),mdz=m.g.position.z-(camera?camera.position.z:0);
-    var farMember=isSmooth()&&mdx*mdx+mdz*mdz>289; /* 遠處隊員只移位置，不算姿勢 */
+    var farMember=isSmooth()&&IS_MOBILE&&mdx*mdx+mdz*mdz>289; /* 手機版遠處隊員只移位置；電腦版姿勢照算不跳格 */
     if(!farMember)updateHuman(m.human,dt,walking&&!seated,0.64); /* 步頻對上隊伍速度，腳不拖地不外八 */
     if(seated&&!farMember)m.human.headG.rotation.y=Math.sin(t*0.6+m.phase)*0.4;
     if(farMember)return;
@@ -18613,7 +18632,7 @@ function updateEffects(dt,t){
   });
 }
 var frameCount=0,pendingDt=0,lastRenderAt=0,shadowEvery=999;
-var npcEvery=3,fxEvery=4,paradeEvery=3,dnEvery=12,paradeAcc=0,renderCapMs=0;
+var npcEvery=1,fxEvery=2,paradeEvery=1,dnEvery=12,paradeAcc=0,renderCapMs=0;
 var frameMsAvg=16,qualityStep=0,qualityFrames=0,fastFrames=0;
 var npcAcc=0,fxAcc=0,dnAcc=0; /* 背景系統錯格更新的累積時間 */
 /* 畫質切換：流暢＝同時香客約減半、進香團只來一團且不帶隨香信徒、只隨行一種陣頭、
@@ -18623,9 +18642,11 @@ function applyQualityMode(mode,announce){
   QUALITY_MODE=(mode==="fine")?"fine":"smooth";
   var smooth=isSmooth();
   qualityStep=0;frameMsAvg=16;qualityFrames=0;smokeReduced=false;
-  npcEvery=smooth?3:(IS_MOBILE?2:1);
-  fxEvery=smooth?4:(IS_MOBILE?2:1);
-  paradeEvery=smooth?3:(IS_MOBILE?2:1);
+  /* 人物每格更新：電腦版香客與進香團動作連續不跳格（之前每3格更新，人物看起來一頓一頓）；
+     手機版每2格，靠減面與矩陣凍結補回效能 */
+  npcEvery=smooth?(IS_MOBILE?2:1):1;
+  fxEvery=smooth?(IS_MOBILE?3:2):(IS_MOBILE?2:1);
+  paradeEvery=smooth?(IS_MOBILE?2:1):1;
   dnEvery=smooth?12:4;
   renderCapMs=0;
   shadowEvery=smooth?999:2;
@@ -18933,7 +18954,7 @@ function animate(){
         if(isSmooth()&&qualityStep<6){
           qualityStep++;
           if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.78:0.88));
-          else if(qualityStep===2){npcEvery=5;fxEvery=6;paradeEvery=4;dnEvery=18;}
+          else if(qualityStep===2){npcEvery=IS_MOBILE?3:2;fxEvery=4;paradeEvery=IS_MOBILE?3:2;dnEvery=18;} /* 降載也不讓人物跳格太明顯 */
           else if(qualityStep===3){
             renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.68:0.76));
             npcs.forEach(function(n){
@@ -18949,7 +18970,7 @@ function animate(){
             });
           }
           else if(qualityStep===5)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.6:0.68));
-          else if(qualityStep===6)renderCapMs=25; /* 最後手段：穩定約 30~40fps，不再忽快忽慢 */
+          else if(qualityStep===6)renderCapMs=20; /* 最後手段：穩定約 30~40fps，不再忽快忽慢 */
           lastViewW=0;lastViewH=0;onResize();
         }else if(!isSmooth()&&qualityStep<6){
           qualityStep++;
@@ -18962,7 +18983,7 @@ function animate(){
           }
           else if(qualityStep===3)renderer.setPixelRatio(1.12);
           else if(qualityStep===4){
-            npcEvery=3;fxEvery=3;paradeEvery=3;
+            npcEvery=IS_MOBILE?3:2;fxEvery=3;paradeEvery=IS_MOBILE?3:2;
             npcs.forEach(function(n){
               if(n.roaming&&["delivery","nurse","suit"].indexOf(n.kind)>=0)n.qualityHidden=true;
             });
@@ -19010,33 +19031,6 @@ function canPutDownOrExchange(){
     (G.putDown||G.heldKind==="incense"||G.heldKind==="goldIncense"||G.heldKind==="gold"||
      (G.step===0&&G.offeringPlaced&&G.bigIncensePending));
 }
-/* 跑馬燈內容：有進香團來訪才顯示，捲動團名、隨行陣頭與現在狀態；
-   兩團同時來訪就兩團一起顯示；沒有來訪團就收起，不佔畫面 */
-var marqueeTextCache="";
-function updateMarquee(){
-  var mq=$("marquee");if(!mq)return;
-  var phaseLabel={enter:"進廟迎駕中",bow:"向媽祖娘娘參拜中",tour:"繞廟埕熱鬧中",rest:"在陣頭・進香團休息區喝茶休息",returnPark:"整隊回駕中"};
-  var parts=[];
-  [typeof parade!=="undefined"?parade:null,typeof parade2!=="undefined"?parade2:null].forEach(function(P){
-    if(!P||!P.active||!P.temple)return;
-    var troupes=(P.activeTroupes||[]).map(function(tr){return tr.name;}).join("、");
-    parts.push("歡迎"+P.temple.name+"進香團蒞臨參拜媽祖娘娘"+
-      (troupes?"　隨行陣頭："+troupes:"")+
-      (P.hasGenerals?"　神將護駕":"")+(P.hasJitong?"　乩童隨行":"")+
-      "　現在："+(phaseLabel[P.phase]||"熱鬧參拜中")+"　祝進香圓滿、平安順遂");
-  });
-  var text=parts.length?("✦ "+parts.join("　✦ ")+"　"):"";
-  if(text===marqueeTextCache)return;
-  marqueeTextCache=text;
-  if(!text){mq.style.display="none";document.body.classList.remove("marqueeOn");return;}
-  $("mqText1").textContent=text;$("mqText2").textContent=text;
-  mq.setAttribute("aria-label","來訪進香團："+text);
-  mq.style.display="block";document.body.classList.add("marqueeOn");
-  var track=$("mqTrack");
-  track.style.animation="none";void track.offsetWidth; /* 內容換了從頭捲 */
-  track.style.animation="";
-  track.style.animationDuration=Math.max(14,Math.min(36,text.length*0.42))+"s";
-}
 function refreshActionBtn(){
   var btn=$("btnAction");
   /* 還沒開始參拜時不顯示下方按鈕與搖桿，不透出開始卡片擋字 */
@@ -19047,7 +19041,6 @@ function refreshActionBtn(){
   if(joyEl&&joyEl.style.display!==disp)joyEl.style.display=disp;
   if(joyHintEl&&joyHintEl.style.display!==disp)joyHintEl.style.display=disp;
   /* 放下／換香不顯示在右上角：改在第二禮點香面板裡選 */
-  updateMarquee();
   var outBtn=$("btnOutside");
   /* 到廟外固定右上角：開始參拜後一直顯示（已在廟外時先隱藏） */
   if(outBtn){var od=(G.started&&!G.watching)?"":"none";if(outBtn.style.display!==od)outBtn.style.display=od;}
@@ -23377,24 +23370,37 @@ function extraTree(){
 /* 遊玩人次：不公開顯示，藏在左下角 DYS 創作者記號後面，
    連點五下才看得到（創作者後台）。創作者自己玩不算：
    名字是鄧小倢、或開啟創作者模式時，都不計入人次 */
-var playCount=0,creatorMode=false;
+var playCount=0,playCountTotal=0,creatorMode=false;
+/* 人數累計存在這台裝置：重新打開不會歸零（之前只記記憶體，
+   一重開就變 0，看起來像不會計算）。只存數字，不存玩家名字。 */
+try{
+  var _pc=JSON.parse(localStorage.getItem("mazuPlayCount")||"null");
+  if(_pc){playCountTotal=Math.max(0,_pc.total|0);creatorMode=!!_pc.creator;}
+}catch(e){}
+function savePlayCount(){
+  try{localStorage.setItem("mazuPlayCount",
+    JSON.stringify({total:playCountTotal,creator:creatorMode}));}catch(e){}
+}
 function bumpPlayCount(){
-  if(creatorMode||G.name==="鄧小倢")return playCount; /* 創作者自己不算數 */
-  playCount++; /* 只記人數，不在這台裝置留玩家名字 */
+  if(creatorMode||(G.name||"").trim()==="鄧小倢")return playCount; /* 創作者自己不算數 */
+  playCount++;playCountTotal++;savePlayCount();
   return playCount;
 }
 var _creatorTaps=0,_creatorTapAt=0;
 function openCreatorPanel(){
   $("modalWrap").style.zIndex="95"; /* 後台面板蓋在開始卡片之上才看得到 */
   showModal("<h2>創作者後台</h2>"+
-    "<p>遊玩人數（本次開啟，不含創作者自己）：<b>"+playCount+" 人次</b></p>"+
-    "<p class='sub'>玩家名字不在這台裝置留存；要看所有玩家的名字與人數，需要有後台、只有創作者能登入的版本。</p>"+
+    "<p>遊玩人數累計（這台裝置，不含創作者自己）：<b>"+playCountTotal+" 人次</b></p>"+
+    "<p>本次開啟：<b>"+playCount+" 人次</b></p>"+
+    "<p class='sub'>每位玩家按「前往媽祖廟」開始參拜就加一人次，「再參拜一次」也加一人次；"+
+    "累計存在這台裝置，重新打開不會歸零。玩家名字不在這台裝置留存。</p>"+
     "<p class='sub'>人次不公開顯示，只有連點左下角 DYS 記號五下才看得到。"+
-    "創作者模式目前"+(creatorMode?"開啟中，自己玩不計數":"關閉，名字填鄧小倢也不計數")+"。"+
-    "這一版先記本次開啟的人數。</p>"+
+    "創作者模式目前"+(creatorMode?"開啟中，自己玩不計數":"關閉，名字填鄧小倢也不計數")+"。</p>"+
     '<div class="mBtns"><button class="mBtn" id="mCreatorMode">'+(creatorMode?"關閉創作者模式":"開啟創作者模式（自己不算）")+"</button>"+
+    '<button class="mBtn" id="mCreatorReset">人數清零</button>'+
     '<button class="mBtn primary" id="mCreatorBack">返回</button></div>');
-  $("mCreatorMode").onclick=function(){creatorMode=!creatorMode;openCreatorPanel();};
+  $("mCreatorMode").onclick=function(){creatorMode=!creatorMode;savePlayCount();openCreatorPanel();};
+  $("mCreatorReset").onclick=function(){playCount=0;playCountTotal=0;savePlayCount();openCreatorPanel();};
   $("mCreatorBack").onclick=function(){
     $("modalWrap").style.zIndex="";
     if(G.completed)openCompleteMenu(false);else closeModal();
