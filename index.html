@@ -36,8 +36,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d2b33;font-family:
 #creatorMark{position:fixed;left:12px;bottom:calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:90;pointer-events:auto;cursor:pointer;background:rgba(43,18,10,.34);border:1px solid rgba(212,164,74,.3);border-radius:999px;padding:0 6px 1px;line-height:1;transform:rotate(-3deg);transform-origin:left bottom;white-space:nowrap}
 #creatorMark .dys{font-family:"Great Vibes","Segoe Script","Brush Script MT","Apple Chancery",cursive;font-size:10px;font-style:italic;letter-spacing:.04em;background:linear-gradient(105deg,#9a6a1c 0%,#e9c46a 32%,#fff3c4 50%,#d4a44a 68%,#8a5a12 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 #creatorMark .cz{margin-left:3px;font-size:6.5px;font-weight:900;letter-spacing:.18em;color:rgba(243,217,164,.85);text-shadow:0 1px 2px #000;vertical-align:1px}
-#btnAction{position:fixed;right:12px;bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:21;min-height:48px;max-width:50vw;padding:8px 16px;border-radius:999px;border:2px solid #e9c46a;background:linear-gradient(180deg,#b02a24,#7e1712);color:#ffe9bd;font-family:inherit;font-size:15.5px;font-weight:900;letter-spacing:.05em;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45)}
-#btnAction:active{transform:scale(.97)}
+/* 流程按鍵固定下方中間，玩家一眼看到下一步；搖桿在左下不重疊 */
+#btnAction{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:21;min-height:48px;max-width:min(52vw,430px);text-align:center;line-height:1.25;white-space:normal;padding:8px 16px;border-radius:999px;border:2px solid #e9c46a;background:linear-gradient(180deg,#b02a24,#7e1712);color:#ffe9bd;font-family:inherit;font-size:15.5px;font-weight:900;letter-spacing:.05em;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#btnAction:active{transform:translateX(-50%) scale(.97)}
 #btnAction:disabled{opacity:.55}
 /* 到廟外：固定顯示在右上角按鈕欄（音樂／縮放下方），參拜中與圓滿後都看得到、點得到 */
 #btnOutside{min-height:36px;padding:6px 14px;border-radius:999px;border:1.5px solid #e9c46a;background:rgba(43,18,10,.86);color:#ffe2a8;font-family:inherit;font-size:13.5px;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -144,10 +145,11 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 .extHint{font-size:12.5px;letter-spacing:.22em;color:rgba(255,243,214,.92);text-shadow:0 1px 6px #000;margin-bottom:12px}
 #btnEnter{pointer-events:auto;min-height:56px;padding:12px 44px;border-radius:999px;border:2px solid #e9c46a;background:linear-gradient(180deg,#b02a24,#7e1712);color:#ffe9bd;font-family:inherit;font-size:20px;font-weight:900;letter-spacing:.3em;text-indent:.3em;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.55)}
 @media(max-width:420px){.extTitle{font-size:32px}}
+@media(max-width:560px){#joy{left:10px;width:88px;height:88px;bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}#joyHint{left:10px;width:88px;bottom:calc(120px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
 @media(max-width:420px){#startCard h1{font-size:20px}.charCard{min-height:86px}#btnAction{font-size:14.5px;padding:8px 14px}}
 
 /* 開端提醒：先確認玩家知道這是模擬遊戲，才進入選信徒畫面 */
-#notice{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(24,10,6,.58);padding:14px 10px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#notice{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(24,10,6,.4);padding:14px 10px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #noticeCard{width:min(520px,96vw);max-height:90dvh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:rgba(255,247,230,.98);border:2px solid #b98a3e;border-radius:20px;padding:20px 20px 16px;color:#4a2410;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #noticeCard h1{font-size:25px;line-height:1.35;color:#8f1d22;font-weight:900;letter-spacing:.06em;text-align:center}
 #noticeCard .noticeLead{margin-top:10px;font-size:15.5px;line-height:1.75;color:#54300f}
@@ -176,7 +178,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
     <button class="sideBtn" id="btnZoomOut" aria-label="縮小">－</button>
     <button class="sideBtn" id="btnZoomIn" aria-label="放大">＋</button>
   </div>
-  <button id="btnOutside" type="button" style="display:none" aria-label="看熱鬧">看熱鬧</button>
+  <button id="btnOutside" type="button" style="display:none" aria-label="看煙火">看煙火</button>
   <button class="sideBtn" id="btnQuality" type="button" aria-label="畫質目前流暢，點按切換精緻">畫質・流暢</button>
 </div>
 <div id="toast"></div>
@@ -198,7 +200,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
       <p class="noticeLead">我因為喜愛廟宇文化，創作了這個遊戲，希望大家能輕鬆認識參拜禮儀，也感受廟宇之美。</p>
       <div class="announce" role="note" aria-label="公告">
         <span class="announceTag">公告</span>
-        <p>按左上角「<b>看熱鬧</b>」時，鏡頭會自行移動；沒有提示時，請看<b>左下角按鍵</b>，謝謝。</p>
+        <p>按右上角「<b>看煙火</b>」時，鏡頭會自行移動；沒有提示時，請看<b>下方中間按鍵</b>，謝謝。</p>
       </div>
       <div class="noticeBox">
         <p>• 這是<b>虛構的模擬遊戲</b>，不是真的廟宇，也不是媽祖娘娘或任何神明在線上回應。</p>
@@ -211,7 +213,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.23</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.26</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +242,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.23</div>
+    <div id="verTag">新版 v7.26</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -6935,7 +6937,7 @@ function initScene(){
   });
   renderer.shadowMap.enabled=!isSmooth();renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false; /* 流暢模式關閉即時陰影，改靠人物腳下柔影 */
   renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;
   /* 環境反射（逼真感關鍵）：天空冷光、地面暖反射、兩側燈籠暖光、神龕暖光，
      銅爐、金飾、漆器、皮膚都有真實反光與層次，不再是平面色塊；
      強度收斂配合柔和燈光，夜晚由日夜系統再降低，不刺眼 */
@@ -7036,7 +7038,7 @@ function initScene(){
   sunMesh.position.set(66,68,-112);sunMesh.lookAt(0,4,14);
   sunMesh.renderOrder=-1;scene.add(sunMesh);
   /* 光線 */
-  hemiLight=new THREE.HemisphereLight(0xdff2ff,0x8a6a4a,0.6); /* 環境光收斂，明暗面分明不扁平 */
+  hemiLight=new THREE.HemisphereLight(0xdff2ff,0x8a6a4a,0.78); /* 環境光收斂，明暗面分明不扁平 */
   scene.add(hemiLight);
   var sun=new THREE.DirectionalLight(0xfff0d0,2.42); /* 主光拉出明暗，體積感出來 */
   sun.position.set(18,30,16);sun.castShadow=!isSmooth();
@@ -13115,6 +13117,9 @@ var POSES={
      微彎托住前緣），不再雙手立在紙的左右邊像書擋、手指不扁平不穿透。
      角度依 FK 計算：掌心落在金紙底面下、指尖在紙底前緣。 */
   hold:{shL:[-0.65,0.1,0.05],shR:[-0.65,-0.1,-0.05],elL:[-0.85,0,0.1],elR:[-0.85,0,-0.1],handL:[-0.18,0,0],handR:[-0.18,0,0],torso:0.08,head:0.16,rootDrop:0,rootBack:0,hipL:0,hipR:0,kneeL:0.03,kneeR:0.03,ankle:0},
+  /* 誦經團：雙手捧經書在胸前、低頭看經文誦念；問訊時整團一起鞠躬 */
+  chant:{shL:[-0.72,0.08,0.04],shR:[-0.72,-0.08,-0.04],elL:[-1.08,0,0.08],elR:[-1.08,0,-0.08],handL:[-0.35,0,0],handR:[-0.35,0,0],torso:0.07,head:0.24,rootDrop:0,rootBack:0,hipL:0,hipR:0,kneeL:0.03,kneeR:0.03,ankle:0},
+  chantBow:{shL:[-0.72,0.08,0.04],shR:[-0.72,-0.08,-0.04],elL:[-1.08,0,0.08],elR:[-1.08,0,-0.08],handL:[-0.35,0,0],handR:[-0.35,0,0],torso:0.44,head:0.32,rootDrop:0.01,rootBack:0,hipL:-0.06,hipR:-0.06,kneeL:0.07,kneeR:0.07,ankle:0},
   /* 拿香合十：雙肘自然垂在身側微張、前臂往上收，雙掌在胸前貼合、
      手指併攏朝上，香腳夾在雙掌與拇指之間（香掛在軀幹正前方，
      位置正好落在雙掌之間，跟著身體一起拜） */
@@ -14970,6 +14975,70 @@ function createNPCs(){
     hu.g.traverse(function(o){o.userData.npc=npc;});
     npcs.push(npc);
   });
+  /* 初一、十五誦經團：只在農曆初一、十五出現，平常日子不建立、不佔效能。
+     六位師兄師姊穿海青、兩班站在殿內兩側面朝媽祖，手捧經書誦念，
+     維那敲木魚、悅眾搖引磬；人數少、關投影、輕量手，顧順暢不卡頓 */
+  var chantLunarDay=toLunar(new Date()).day;
+  if(chantLunarDay===1||chantLunarDay===15){
+    var chantPageTex=canvasTex(256,176,function(g,w,h){
+      g.fillStyle="#f6ecd2";g.fillRect(0,0,w,h);
+      g.strokeStyle="#b98a3e";g.lineWidth=5;g.strokeRect(6,6,w-12,h-12);
+      g.fillStyle="#4a3418";
+      for(var cx=0;cx<8;cx++)for(var cy2=0;cy2<7;cy2++)
+        g.fillRect(w-34-cx*27,22+cy2*20,13,13); /* 經文直行字塊 */
+      g.fillStyle="#8f1d22";g.fillRect(w/2-2,10,4,h-20);
+    });
+    var chantPageMat=new THREE.MeshStandardMaterial({map:chantPageTex,roughness:0.9});
+    var chantDefs=[
+      {base:1,name:"維那師姊",role:"muyu",x:-5.55,z:-9.3,h:1.6,top:0x3a3f4a,skin:0xf0bd94},
+      {base:1,name:"誦經團師姊",role:"member",x:-5.55,z:-8.2,h:1.58,top:0x4a3a2e,skin:0xf2c49b},
+      {base:3,name:"誦經團師姊",role:"member",x:-5.55,z:-7.1,h:1.52,top:0x2e3a4a,skin:0xeab98f},
+      {base:1,name:"悅眾師姊",role:"yinqing",x:5.55,z:-9.3,h:1.62,top:0x3a3f4a,skin:0xf4c79f},
+      {base:0,name:"誦經團師兄",role:"member",x:5.55,z:-8.2,h:1.7,top:0x4a3a2e,skin:0xeab98f},
+      {base:1,name:"誦經團師姊",role:"member",x:5.55,z:-7.1,h:1.6,top:0x2e3a4a,skin:0xf0bd94}
+    ];
+    chantDefs.forEach(function(d,ci){
+      var cfg=Object.assign({},CHAR_TYPES[d.base],
+        {top:d.top,bottom:0x2b2b30,skirt:false,h:d.h,skin:d.skin,mood:"calm"});
+      var hu=buildHuman(cfg);
+      hu.moodHead=0.05;
+      /* 經書捧在胸前：紅封面＋攤開經頁，跟著身體一起問訊鞠躬 */
+      var book=new THREE.Group();
+      book.position.set(0,d.h*0.155,d.h*0.15);book.rotation.x=-0.52;
+      hu.torsoG.add(book);
+      box(0.35,0.25,0.018,0x7e2a22,0,0,-0.008,book,0.7);
+      var pages=new THREE.Mesh(new THREE.PlaneGeometry(0.325,0.225),chantPageMat);
+      pages.position.z=0.004;book.add(pages);
+      if(d.role==="yinqing"){ /* 引磬拿在左手，輕輕搖 */
+        cyl(0.008,0.008,0.11,0x5d4030,0,-0.1,0.01,hu.armL.hand,8,0.8);
+        sph(0.045,0xd4a44a,0,-0.17,0.01,hu.armL.hand,1,0.82,1,0.35);
+      }
+      hu.g.traverse(function(o){if(o.isMesh)o.castShadow=false;});
+      var blob=new THREE.Mesh(new THREE.CircleGeometry(0.42,20),
+        new THREE.MeshBasicMaterial({color:0x1a1408,transparent:true,opacity:0.16,depthWrite:false}));
+      blob.rotation.x=-Math.PI/2;blob.position.y=0.02;blob.renderOrder=1;hu.g.add(blob);
+      hu.g.position.set(d.x,0.36,d.z);hu.g.rotation.y=Math.PI; /* 面朝媽祖娘娘 */
+      hu.pose="chant";
+      scene.add(hu.g);
+      var npc={human:hu,name:d.name,basePose:"chant",timer:3,ry:Math.PI,
+        isChant:true,chantRole:d.role,mood:"calm",phase:ci*0.35,nextChantAt:0,chantIdx:0};
+      hu.g.traverse(function(o){o.userData.npc=npc;});
+      npcs.push(npc);
+    });
+    /* 木魚桌：擺在維那師姊前方，紅木魚＋槌 */
+    var mt=new THREE.Group();mt.position.set(-5.55,0.36,-9.92);scene.add(mt);
+    box(0.64,0.05,0.44,0x6b3a24,0,0.76,0,mt,0.75);
+    box(0.56,0.04,0.36,0x8f1d22,0,0.8,0,mt,0.7);
+    [[-0.27,-0.17],[0.27,-0.17],[-0.27,0.17],[0.27,0.17]].forEach(function(pt){
+      cyl(0.025,0.03,0.74,0x5d2a16,pt[0],0.37,pt[1],mt,8,0.85);
+    });
+    var muyu=sph(0.13,0x8a4a2a,0,0.9,0,mt,1.15,0.82,1,0.55);
+    box(0.2,0.025,0.03,0x3a2410,0,0.93,0.1,mt,0.8); /* 木魚口 */
+    var mallet=cyl(0.012,0.012,0.3,0x8a5a3a,0.24,0.88,0.05,mt,8,0.8);
+    mallet.rotation.z=1.15;mallet.rotation.x=0.3;
+    sph(0.032,0xc95a3a,0.1,0.94,0.1,mt,1,1,1,0.7);
+    mt.traverse(function(o){if(o.isMesh)o.castShadow=false;});
+  }
   /* 收驚處立牌 */
   var signG=new THREE.Group();signG.position.set(-4.35,0.36,-9.35);signG.rotation.y=0.32;scene.add(signG);
   box(0.09,1.05,0.09,0x5d2a16,0,0.52,0,signG,0.85);
@@ -15607,6 +15676,39 @@ function updateNPCs(dt,t){
     if(npc.isLadder){updateLadderNPC(npc,dt);return;}
     if(npc.isVisitorTianStaff){updateVisitorTianStaff(npc,dt);return;}
     if(npc.isJiaoStaff){updateJiaoStaff(npc,dt);return;}
+    if(npc.isChant){
+      var ct=performance.now()*0.001;
+      var chantBow=(ct%18)>15.4; /* 每十八秒整團問訊鞠躬一次 */
+      npc.human.pose=chantBow?"chantBow":"chant";
+      npc.basePose=npc.human.pose;
+      updateHuman(npc.human,dt,false,1);
+      if(!chantBow){
+        /* 跟著木魚節拍輕輕點頭誦念，六位微微錯開不僵硬 */
+        npc.human.headG.rotation.x+=Math.max(0,Math.sin(ct*3.4+npc.phase))*0.05;
+        npc.human.torsoG.rotation.x+=Math.sin(ct*3.4+npc.phase)*0.011;
+        if(npc.chantRole==="muyu")npc.human.armR.sh.rotation.x+=Math.sin(ct*3.4)*0.06;
+        if(npc.chantRole==="yinqing")npc.human.armL.sh.rotation.x+=Math.max(0,Math.sin(ct*1.7))*0.045;
+      }
+      /* 誦經聲：玩家在殿內才輕聲誦念＋木魚引磬，殿外聽不到、不疊噪聲 */
+      if(npc.chantRole==="muyu"&&typeof AC!=="undefined"&&AC&&G.started&&!chantBow&&
+         performance.now()>=(npc.nextChantAt||0)){
+        npc.nextChantAt=performance.now()+460;
+        var pz=player?player.human.g.position.z:99;
+        if(pz<-2.2&&!(typeof bellDrumPlaying!=="undefined"&&bellDrumPlaying)){
+          var vol=pz<-4.6?0.042:0.02;
+          var line=[[220,"a"],[220,"a"],[246.9,"o"],[261.6,"a"],[246.9,"o"],[220,"u"],
+                    [196,"o"],[220,"a"],[246.9,"e"],[261.6,"a"],[246.9,"o"],[220,"a"],
+                    [220,"a"],[196,"o"],[220,"a"],[220,"u"]];
+          var sy=line[npc.chantIdx%line.length];
+          var prev=line[(npc.chantIdx+line.length-1)%line.length][0];
+          chantSyllable(AC.currentTime+0.03,sy[0],prev,sy[1],0.46,vol);
+          if(npc.chantIdx%2===0)woodblock(AC.currentTime+0.03,vol*0.32);
+          if(npc.chantIdx%8===0)smallBell(AC.currentTime+0.03,vol*0.22);
+          npc.chantIdx++;
+        }
+      }
+      return;
+    }
     if(npc.isReception){
       npc.human.pose=npc.talking?"wave":
         (Math.sin(performance.now()*0.0004+npc.phase)>0.25?"wave":"pray");
@@ -17904,8 +18006,9 @@ function talkTo(npc){
     npc.kind==="toddler"?pickOne(["媽祖娘娘，我有乖乖拜拜喔！","嘻嘻，我跟大人一起來拜拜。","拜拜完可以去看錦鯉嗎？"]):
     npc.isComforter?COMFORT_LINES[Math.floor(Math.random()*COMFORT_LINES.length)]:
     npc.isHelper?"天香很重，我陪您一起扛，慢慢來，不急。":
+    npc.isChant?pickOne(["初一、十五我們誦經團來殿裡誦經，為大家祈求平安順遂。","跟著木魚聲慢慢誦，心就靜下來了。","您也一起合十，聽我們誦一段經文吧。"]):
     npc.isStaff?
-    ["我是廟務人員，每天把神桌擦得亮晶晶，娘娘坐得舒舒服服。","供桌保持乾淨，信徒獻的供品擺上去才莊嚴。","農曆初一、十五廟裡會敲鐘打鼓，記得來聽喔。","有需要幫忙的，找我們工作人員就對了。"][Math.floor(Math.random()*4)]:
+    ["我是廟務人員，每天把神桌擦得亮晶晶，娘娘坐得舒舒服服。","供桌保持乾淨，信徒獻的供品擺上去才莊嚴。","農曆初一、十五廟裡會敲鐘打鼓，誦經團也會來誦經，記得來聽喔。","有需要幫忙的，找我們工作人員就對了。"][Math.floor(Math.random()*4)]:
     npc.isShoujingPo?
     ["我是收驚婆，囡仔受驚、心神不寧，來我這裡收驚就好。","收驚要誠心，媽祖娘娘會護佑您平安。","鈴聲一響，百驚退散，心就安定了。"][Math.floor(Math.random()*3)]:
     npc.isMiaogong?
@@ -17916,18 +18019,18 @@ function talkTo(npc){
   bubbleNpc=npc;bubbleUntil=performance.now()+4200;
   npc.talking=true;
   /* 跪墊香客聊天時繼續跪著／合十面朝媽祖，不起身揮手、不轉身 */
-  if(!npc.isCushion)npc.human.pose=npc.isShoujingPo?"shoujingWave":(npc.isMiaogong?"carryBroom":
+  if(!npc.isCushion&&!npc.isChant)npc.human.pose=npc.isShoujingPo?"shoujingWave":(npc.isMiaogong?"carryBroom":
     (npc.isStaff||npc.isHelper?"idle":
     (npc.kind==="stroller"?"pushStroller":
     ((npc.kind==="wheelchair"||npc.seated)?"sitWave":(npc.kind==="crutch"?"crutch":(npc.kind==="cane"?"cane":"wave"))))));
-  if(player&&!npc.isCushion){
+  if(player&&!npc.isCushion&&!npc.isChant){
     var p=player.human.g.position,np=npc.human.g.position;
     npc.human.g.rotation.y=Math.atan2(p.x-np.x,p.z-np.z);
     setTimeout(function(){if(!npc.talking&&!npc.isMiaogong&&!npc.isStaff&&npc.ry!=null)npc.human.g.rotation.y=npc.ry;},4300);
   }
   /* 隨機香客對話內容不變，心情用圖示顯示在對話視窗 */
   var MOOD_ICONS={happy:"😊 開心",grateful:"🙏 感恩",calm:"😌 虔誠安靜",worried:"😟 有心事",sad:"😢 難過",crying:"😭 哭泣",panicked:"😰 慌張趕時間",hopeful:"🤞 期待希望",relieved:"😮‍💨 鬆了一口氣",touched:"🥹 感動",tired:"🥱 疲累想休息",nervous:"😬 緊張",lonely:"🥺 孤單想陪伴",determined:"💪 下定決心",blessed:"🍀 福氣滿滿",peaceful:"🕊️ 平和自在",curious:"🤔 好奇",excited:"🤩 興奮期待",shy:"😳 害羞",proud:"🥰 欣慰自豪",homesick:"🏠 思念家人",anxious:"😖 焦慮不安",brave:"🦁 勇敢面對",regretful:"😞 後悔自責",confused:"😕 迷惘",energetic:"⚡ 精神飽滿",content:"☺️ 滿足知足",companion:"🤗 陪伴安慰",festive:"🎉 節日熱鬧",playful:"🧒 活潑",family:"👶 帶寶寶拜拜",expectant:"🤰 期待寶寶",giggly:"😄 笑嘻嘻",proudParent:"👨‍👧 帶孩子拜拜"};
-  var moodTag=(!npc.isStaff&&!npc.isHelper&&!npc.isShoujingPo&&!npc.isMiaogong&&effMood&&MOOD_ICONS[effMood])?" "+MOOD_ICONS[effMood]:"";
+  var moodTag=(!npc.isStaff&&!npc.isHelper&&!npc.isShoujingPo&&!npc.isMiaogong&&!npc.isChant&&effMood&&MOOD_ICONS[effMood])?" "+MOOD_ICONS[effMood]:"";
   var b=$("bubble");b.textContent=npc.name+moodTag+"：「"+line+"」";b.style.display="block";
   initAudio();sfxBell(false);
 }
@@ -18574,17 +18677,19 @@ function updateCamera(dt){
    從玩家真實時間開始，遊戲內時間慢慢流動（真實 1 分鐘約遊戲 12 分鐘）：
    早上、中午、黃昏、夜晚光線天空平順漸變，不突然跳變；
    夜晚燈籠、光明燈亮起來，星星月亮出現，許願池與涼亭有燈光。 */
+/* 畫面整體調亮（v7.25）：曝光、環境光、補光與夜間燈火一起提高，
+   夜晚也看得清人物與設施；仍保持柔和暖光，不洗白石板地面 */
 var DAY_KEYS=[
-  {h:0,   sun:0.3,sunCol:0xa8c4f0,hemi:0.4,fill:0.18,bg:0x1a2c52,fog:0x24365e,sky:0x3d5488,expo:0.93,lamp:1,night:1},
-  {h:4.8, sun:0.3,sunCol:0xa8c4f0,hemi:0.4,fill:0.18,bg:0x1a2c52,fog:0x24365e,sky:0x3d5488,expo:0.93,lamp:1,night:1},
-  {h:6.2, sun:0.75,sunCol:0xffb27a,hemi:0.34,fill:0.1, bg:0x8fb0d8,fog:0xd8c8b0,sky:0xe8b490,expo:1.0, lamp:0.55,night:0.22},
-  {h:7.5, sun:2.0, sunCol:0xffe3b0,hemi:0.52,fill:0.2, bg:0x7fbde4,fog:0xcfe6f2,sky:0xffffff,expo:1.1, lamp:0.25,night:0},
-  {h:12,  sun:2.42,sunCol:0xfff0d0,hemi:0.62,fill:0.24,bg:0x7fbde4,fog:0xcfe6f2,sky:0xffffff,expo:1.08,lamp:0.18,night:0},
-  {h:16.5,sun:2.2, sunCol:0xffe0ae,hemi:0.55,fill:0.22,bg:0x7ab2dc,fog:0xcfe0ea,sky:0xfff2dd,expo:1.1, lamp:0.25,night:0},
-  {h:18.2,sun:0.82,sunCol:0xff9a52,hemi:0.47,fill:0.16,bg:0x7d90c4,fog:0xd4b294,sky:0xf4b184,expo:1.03,lamp:0.85,night:0.35},
-  {h:19.3,sun:0.34,sunCol:0xa8c4f0,hemi:0.42,fill:0.18,bg:0x22345e,fog:0x2c4068,sky:0x465e94,expo:0.97,lamp:1,night:0.85},
-  {h:20.5,sun:0.3,sunCol:0xa8c4f0,hemi:0.4,fill:0.18,bg:0x1a2c52,fog:0x24365e,sky:0x3d5488,expo:0.93,lamp:1,night:1},
-  {h:24,  sun:0.3,sunCol:0xa8c4f0,hemi:0.4,fill:0.18,bg:0x1a2c52,fog:0x24365e,sky:0x3d5488,expo:0.93,lamp:1,night:1}
+  {h:0,   sun:0.48,sunCol:0xa8c4f0,hemi:0.6,fill:0.32,bg:0x2a4472,fog:0x364e7c,sky:0x5a76a6,expo:1.14,lamp:1,night:1},
+  {h:4.8, sun:0.48,sunCol:0xa8c4f0,hemi:0.6,fill:0.32,bg:0x2a4472,fog:0x364e7c,sky:0x5a76a6,expo:1.14,lamp:1,night:1},
+  {h:6.2, sun:0.9,sunCol:0xffb27a,hemi:0.52,fill:0.18,bg:0x9dbce0,fog:0xe2d2ba,sky:0xf0c09a,expo:1.14,lamp:0.55,night:0.22},
+  {h:7.5, sun:2.1,sunCol:0xffe3b0,hemi:0.68,fill:0.3, bg:0x8ac6ec,fog:0xd8ecf6,sky:0xffffff,expo:1.18,lamp:0.25,night:0},
+  {h:12,  sun:2.55,sunCol:0xfff0d0,hemi:0.78,fill:0.35,bg:0x8ac6ec,fog:0xd8ecf6,sky:0xffffff,expo:1.17,lamp:0.18,night:0},
+  {h:16.5,sun:2.32,sunCol:0xffe0ae,hemi:0.7,fill:0.32,bg:0x86bce4,fog:0xd8e8f2,sky:0xfff2dd,expo:1.18,lamp:0.25,night:0},
+  {h:18.2,sun:0.98,sunCol:0xff9a52,hemi:0.62,fill:0.26,bg:0x8a9ed0,fog:0xdec0a2,sky:0xf8be92,expo:1.15,lamp:0.85,night:0.35},
+  {h:19.3,sun:0.5,sunCol:0xa8c4f0,hemi:0.6,fill:0.3, bg:0x304a7a,fog:0x3e5684,sky:0x5e7aae,expo:1.13,lamp:1,night:0.85},
+  {h:20.5,sun:0.48,sunCol:0xa8c4f0,hemi:0.6,fill:0.32,bg:0x2a4472,fog:0x364e7c,sky:0x5a76a6,expo:1.14,lamp:1,night:1},
+  {h:24,  sun:0.48,sunCol:0xa8c4f0,hemi:0.6,fill:0.32,bg:0x2a4472,fog:0x364e7c,sky:0x5a76a6,expo:1.14,lamp:1,night:1}
 ];
 var _dnColA=new THREE.Color(),_dnColB=new THREE.Color();
 function updateDayNight(dt){
@@ -18618,21 +18723,21 @@ function updateDayNight(dt){
   if(sunMesh)sunMesh.material.opacity=Math.max(0,Math.min(1,1-night*2.4));
   if(moonMesh)moonMesh.material.opacity=Math.max(0,Math.min(1,(night-0.4)/0.6));
   /* 燈火：神案、殿內、許願池、涼亭、廟埕——柔和溫暖不刺眼 */
-  if(altarLightRef)altarLightRef.intensity=25+27*lamp;
-  if(hallLightRef)hallLightRef.intensity=13+20*lamp;
+  if(altarLightRef)altarLightRef.intensity=33+35*lamp;
+  if(hallLightRef)hallLightRef.intensity=19+27*lamp;
   /* 夜晚所有設施燈全開、流暢模式也一樣，亮度收斂但設施都看得清 */
-  if(poolLight){poolLight.intensity=20*lamp;poolLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由西側燈涵蓋 */
-  if(pavilionLight){pavilionLight.intensity=18*lamp;pavilionLight.visible=!isSmooth()&&lamp>0.25;}
-  if(courtyardLight){courtyardLight.intensity=26*lamp;courtyardLight.visible=lamp>0.25;}
-  if(westLight){westLight.intensity=21*lamp;westLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由廟埕燈涵蓋 */
-  if(eastLight){eastLight.intensity=22*lamp;eastLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由廟埕燈涵蓋，石板地面不洗白 */
+  if(poolLight){poolLight.intensity=26*lamp;poolLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由西側燈涵蓋 */
+  if(pavilionLight){pavilionLight.intensity=24*lamp;pavilionLight.visible=!isSmooth()&&lamp>0.25;}
+  if(courtyardLight){courtyardLight.intensity=35*lamp;courtyardLight.visible=lamp>0.25;}
+  if(westLight){westLight.intensity=28*lamp;westLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由廟埕燈涵蓋 */
+  if(eastLight){eastLight.intensity=29*lamp;eastLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由廟埕燈涵蓋，石板地面不洗白 */
   /* 廟外裝置燈：傍晚自動開燈、白天關，庭院燈與投射燈一起亮 */
   var duskK=Math.max(0,Math.min(1,(lamp-0.3)/0.45));
   duskK=duskK*duskK*(3-2*duskK);
   outdoorLampMats.forEach(function(o){o.m.emissiveIntensity=o.day+(o.night-o.day)*duskK;});
   outdoorGlows.forEach(function(o){o.s.material.opacity=o.max*duskK;o.s.visible=duskK>0.02;});
   outdoorPools.forEach(function(o){o.m.material.opacity=o.max*duskK;o.m.visible=duskK>0.02;});
-  facadeSpots.forEach(function(sp){sp.intensity=52*duskK;sp.visible=!isSmooth()&&duskK>0.02;}); /* 流暢模式靠光暈貼圖假裝投射燈，少兩盞聚光燈 */ /* 投射燈柔和打亮牌匾，不洗白牆面 */
+  facadeSpots.forEach(function(sp){sp.intensity=64*duskK;sp.visible=!isSmooth()&&duskK>0.02;}); /* 流暢模式靠光暈貼圖假裝投射燈，少兩盞聚光燈 */ /* 投射燈柔和打亮牌匾，不洗白牆面 */
   /* 燈籠夜晚更亮 */
   if(!lanternMats){
     lanternMats=[];
@@ -22940,7 +23045,7 @@ function openCompleteMenu(first){
     '<button class="mBtn" data-x="records">籤詩紀錄</button>'+
     '<button class="mBtn" data-x="lampwall">光明燈牆</button>'+
     '<button class="mBtn" data-x="jiaoask">擲筊問事</button>'+
-    '<button class="mBtn" data-x="watch">看熱鬧</button>'+
+    '<button class="mBtn" data-x="watch">看煙火</button>'+
     '<button class="mBtn" data-x="feedback">悄悄話・留言</button>'+
     '<button class="mBtn" data-x="again">再參拜一次</button>'+
     '<button class="mBtn primary" data-x="finish">完成參拜</button>'+
@@ -22970,9 +23075,9 @@ function openCompleteMenu(first){
    一起進場，鞭炮鐘鼓齊鳴；若有煙火鏡頭移過去看煙火。 */
 function extraWatchParade(){
   if(!G.started||G.watching)return;
-  if(modalOpen()){toast("先選好目前的選項，再看熱鬧喔。",3200);return;}
-  if(G.sitting){toast("先起身，再到廟外看熱鬧喔。",3200);return;}
-  if(G.busy){toast("這一禮正在進行，完成後再到廟外看熱鬧喔。",3200);return;}
+  if(modalOpen()){toast("先選好目前的選項，再看煙火喔。",3200);return;}
+  if(G.sitting){toast("先起身，再到廟外看煙火喔。",3200);return;}
+  if(G.busy){toast("這一禮正在進行，完成後再到廟外看煙火喔。",3200);return;}
   closeModal();
   cancelAutoWalk();goStationToken++; /* 取消前往站位的自動走路，不被拉回 */
   if(G.sitting)standUp();
@@ -22984,7 +23089,7 @@ function extraWatchParade(){
     var d=Math.hypot(st.x-4.6,st.z-14.6);
     if(d<best){best=d;seat=st;}
   });
-  toast("看熱鬧：鏡頭會自行移動，先看煙花，再看進香團；沒有提示時，請看左下角按鍵，謝謝。",5200);
+  toast("看煙火：鏡頭會自行移動，先看煙火，再看進香團；沒有提示時，請看下方中間按鍵，謝謝。",5200);
   /* 先煙花：坐下先放一輪迎賓煙花，鏡頭抬頭看完再轉向進香團 */
   for(var fwi=0;fwi<5;fwi++)(function(k){setTimeout(function(){
     if(G.watching)launchFirework(-6+k*3,10.5);
@@ -23515,7 +23620,7 @@ function openCreatorPanel(){
       if(!document.body.contains(el))return;
       el.textContent=maint?
         "分享版目前顯示：維護中畫面「廟宇維護中」"+(msg?"（"+msg+"）":"")+
-        "，玩家不能開始參拜。您在後台仍可進入遊戲測試；分享版連點左下角 DYS 五下，也能預覽玩家畫面並進入測試。":
+        "，玩家不能開始參拜，分享版也沒有進入測試的方式；維護時只有後台版的您能進入遊戲測試。":
         "分享版目前顯示：正常開始畫面，玩家可以參拜。";
     }
     fetch("https://miss081120-collab.github.io/mazu-temple-game/maintenance.json?t="+Date.now(),{cache:"no-store"})
@@ -23698,7 +23803,7 @@ function setupUI(){
     else if((lunarDay===1||lunarDay===15)&&!G.bellDrumPlayed){
       G.bellDrumPlayed=true;
       setTimeout(function(){playBellDrum(true);},1600);
-      setTimeout(function(){toast("今天"+festivalInfo().label+"，香客特別多，廟裡好熱鬧。",5200);},7200);
+      setTimeout(function(){toast("今天"+festivalInfo().label+"，香客特別多，誦經團也在殿內誦經，廟裡好熱鬧。",5600);},7200);
     }
     else if(festivalInfo().level>=3&&!G.bellDrumPlayed){
       G.bellDrumPlayed=true;
@@ -23780,31 +23885,20 @@ function init(){
 setTimeout(init,30);
 </script>
 <script>
-/* 維護模式即時同步（v7.15，創作者預覽 v7.23）：分享版與 GitHub 版
-   打開時即時讀取創作者後台維護狀態檔 maintenance.json（後台切換維護時
-   由小助理更新此檔），每 15 秒再確認一次。後台開維護＝玩家全屏看到
-   「廟宇維護中」擋住開始參拜；後台關維護＝自動恢復，不用改檔案、
-   不用重新發布。已在參拜中的不中斷。
-   只有創作者能預覽與進入測試：維護畫面左下角 DYS 記號連點五下
-   （或這台裝置已開啟創作者模式）才出現創作者預覽列，可確認玩家
-   現在看到的畫面，也可進入遊戲測試；測試中上方小牌可隨時切回
-   玩家畫面。進入測試只限這次開啟，重新整理就回到維護畫面，
-   一般玩家看不到預覽列、也進不去。後台版同步同一份程式，
-   維護時後台一樣能這樣進入測試。 */
+/* 維護模式即時同步（v7.15，v7.26 拿掉分享版進入方式）：分享版與
+   GitHub 版打開時即時讀取創作者後台維護狀態檔 maintenance.json
+   （後台切換維護時由小助理更新此檔），每 15 秒再確認一次。
+   後台開維護＝玩家全屏看到「廟宇維護中」，不能開始參拜，分享版
+   沒有任何進入測試的方式（左下角 DYS 只是創作者記號，點了沒作用）；
+   維護時只有後台版的創作者能進入遊戲測試。後台關維護＝自動恢復，
+   不用改檔案、不用重新發布。已在參拜中的不中斷。 */
 (function(){
   var STATE_URL="https://miss081120-collab.github.io/mazu-temple-game/maintenance.json";
   var maint=null, maintMsg="廟宇整理中，請稍後再來參拜。", gotAnswer=false;
-  var creatorUnlocked=false, creatorBypass=false, previewing=false, barHidden=false;
-  var dysTaps=0, dysTapAt=0;
   try{
     var cached=localStorage.getItem("mazuMaintenance");
     if(cached){var c=JSON.parse(cached);maint=!!c.maintenance;if(c.message)maintMsg=c.message;}
   }catch(e){}
-  function creatorDevice(){
-    if(typeof creatorMode!=="undefined"&&creatorMode)return true;
-    try{var pc=JSON.parse(localStorage.getItem("mazuPlayCount")||"null");
-      return !!(pc&&pc.creator);}catch(e){return false;}
-  }
   var ov=document.createElement("div");
   ov.id="maintOverlay";
   ov.setAttribute("role","alert");
@@ -23812,66 +23906,25 @@ setTimeout(init,30);
   ov.innerHTML="<div style='font-size:30px;font-weight:900;color:#f3d9a4;letter-spacing:.12em'>廟宇維護中</div>"+
     "<div id='maintOverlayMsg' style='font-size:18px;line-height:1.7;max-width:420px'></div>"+
     "<div style='font-size:14px;color:#c9b18a'>請稍後再來參拜，願您平安順心。</div>"+
-    "<div id='maintCreatorBar' style='display:none;flex-direction:column;align-items:center;gap:9px;margin-top:16px;padding:12px 16px;max-width:min(440px,92vw);background:rgba(255,247,230,.08);border:1px solid rgba(212,164,74,.55);border-radius:14px'>"+
-      "<div id='maintCreatorNote' style='font-size:13.5px;line-height:1.6;color:#f3d9a4'>創作者預覽：這就是玩家現在看到的畫面。</div>"+
-      "<div style='display:flex;gap:8px;flex-wrap:wrap;justify-content:center'>"+
-        "<button type='button' id='maintEnterBtn' style='min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid #e9c46a;background:linear-gradient(180deg,#b02a24,#7e1712);color:#ffe9bd;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer'>進入遊戲測試</button>"+
-        "<button type='button' id='maintBarHideBtn' style='min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(212,164,74,.7);background:transparent;color:#f3d9a4;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer'>隱藏預覽列</button>"+
-      "</div>"+
-    "</div>"+
-    "<button type='button' id='maintDys' aria-label='創作者記號 DYS' style='position:absolute;left:12px;bottom:calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(43,18,10,.34);border:1px solid rgba(212,164,74,.3);border-radius:999px;padding:0 6px 1px;line-height:1;transform:rotate(-3deg);transform-origin:left bottom;white-space:nowrap;cursor:pointer;font-family:inherit'>"+
+    "<div aria-hidden='true' style='position:absolute;left:12px;bottom:calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(43,18,10,.34);border:1px solid rgba(212,164,74,.3);border-radius:999px;padding:0 6px 1px;line-height:1;transform:rotate(-3deg);transform-origin:left bottom;white-space:nowrap;pointer-events:none'>"+
       "<span style='font-family:\"Great Vibes\",\"Segoe Script\",\"Brush Script MT\",cursive;font-size:10px;font-style:italic;letter-spacing:.04em;color:#e9c46a'>DYS</span>"+
       "<span style='margin-left:3px;font-size:6.5px;font-weight:900;letter-spacing:.18em;color:rgba(243,217,164,.85)'>創作</span>"+
-    "</button>";
+    "</div>";
   document.body.appendChild(ov);
-  var badge=document.createElement("div");
-  badge.id="maintCreatorBadge";
-  badge.style.cssText="position:fixed;top:calc(50px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:310;display:none;align-items:center;gap:8px;max-width:94vw;padding:5px 8px 5px 13px;background:rgba(43,18,10,.88);border:1px solid rgba(212,164,74,.7);border-radius:999px;color:#f3d9a4;font-size:12.5px;font-weight:700;white-space:nowrap";
-  badge.innerHTML="<span>維護中・創作者測試中</span>"+
-    "<button type='button' id='maintPreviewBtn' style='min-height:32px;padding:4px 12px;border-radius:999px;border:1.5px solid #e9c46a;background:rgba(120,40,20,.9);color:#ffe9bd;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer'>玩家畫面</button>";
-  document.body.appendChild(badge);
   function started(){return typeof G!=="undefined"&&G.started;}
   function apply(){
-    if(maint===false){creatorBypass=false;previewing=false;}
-    if(!creatorUnlocked&&creatorDevice())creatorUnlocked=true;
-    var locked=maint===true&&!started()&&!creatorBypass;
-    var show=locked||(maint===true&&previewing);
-    ov.style.display=show?"flex":"none";
+    var locked=maint===true&&!started();
+    ov.style.display=locked?"flex":"none";
     var m=document.getElementById("maintOverlayMsg");
     if(m)m.textContent=maintMsg;
-    var bar=document.getElementById("maintCreatorBar");
-    if(bar)bar.style.display=(show&&creatorUnlocked&&!barHidden)?"flex":"none";
-    var note=document.getElementById("maintCreatorNote");
-    if(note)note.textContent=previewing?
-      "創作者預覽：玩家現在看到的就是這個維護畫面，您的測試不會被中斷。":
-      "創作者預覽：這就是玩家現在看到的畫面，只有您看得到這一列。";
-    var enterBtn=document.getElementById("maintEnterBtn");
-    if(enterBtn)enterBtn.textContent=previewing?"回到測試":"進入遊戲測試";
-    badge.style.display=(maint===true&&creatorBypass&&!previewing)?"flex":"none";
     var bs=document.getElementById("btnStart");
     if(bs&&locked){bs.disabled=true;bs.dataset.maintLocked="1";bs.textContent=maintMsg;}
-    else if(bs&&bs.dataset.maintLocked&&(maint===false||creatorBypass)){
+    else if(bs&&bs.dataset.maintLocked&&maint===false){
       delete bs.dataset.maintLocked;
       if(typeof sceneReady!=="undefined"&&sceneReady){bs.disabled=false;bs.textContent=started()?"換好，繼續參拜":"前往媽祖廟";}
       else bs.textContent="廟宇準備中…";
     }
   }
-  document.getElementById("maintDys").addEventListener("click",function(){
-    var now=performance.now();
-    if(now-dysTapAt>2500)dysTaps=0;
-    dysTapAt=now;dysTaps++;
-    if(dysTaps>=5){dysTaps=0;creatorUnlocked=true;barHidden=false;apply();}
-  });
-  document.getElementById("maintEnterBtn").addEventListener("click",function(){
-    if(previewing)previewing=false;else creatorBypass=true;
-    apply();
-  });
-  document.getElementById("maintBarHideBtn").addEventListener("click",function(){
-    barHidden=true;apply();
-  });
-  document.getElementById("maintPreviewBtn").addEventListener("click",function(){
-    previewing=true;barHidden=false;apply();
-  });
   function check(){
     fetch(STATE_URL+"?t="+Date.now(),{cache:"no-store"})
       .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
