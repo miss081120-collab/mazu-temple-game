@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.22</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.23</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.22</div>
+    <div id="verTag">新版 v7.23</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -23504,9 +23504,29 @@ function openCreatorPanel(){
     "累計存在這台裝置，重新打開不會歸零。玩家名字不在這台裝置留存。</p>"+
     "<p class='sub'>人次不公開顯示，只有連點左下角 DYS 記號五下才看得到。"+
     "創作者模式目前"+(creatorMode?"開啟中，自己玩不計數":"關閉，名字填鄧小倢也不計數")+"。</p>"+
+    "<p class='sub' id='mShareStatus'>分享版目前顯示：讀取中…</p>"+
     '<div class="mBtns"><button class="mBtn" id="mCreatorMode">'+(creatorMode?"關閉創作者模式":"開啟創作者模式（自己不算）")+"</button>"+
     '<button class="mBtn" id="mCreatorReset">人數清零</button>'+
     '<button class="mBtn primary" id="mCreatorBack">返回</button></div>');
+  /* 只有創作者在後台看得到：分享版現在對玩家顯示什麼（維護畫面或正常開始畫面） */
+  (function(){
+    var el=$("mShareStatus");if(!el)return;
+    function show(maint,msg){
+      if(!document.body.contains(el))return;
+      el.textContent=maint?
+        "分享版目前顯示：維護中畫面「廟宇維護中」"+(msg?"（"+msg+"）":"")+
+        "，玩家不能開始參拜。您在後台仍可進入遊戲測試；分享版連點左下角 DYS 五下，也能預覽玩家畫面並進入測試。":
+        "分享版目前顯示：正常開始畫面，玩家可以參拜。";
+    }
+    fetch("https://miss081120-collab.github.io/mazu-temple-game/maintenance.json?t="+Date.now(),{cache:"no-store"})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+      .then(function(j){show(!!j.maintenance,j.message?String(j.message):"");})
+      .catch(function(){
+        try{var c=JSON.parse(localStorage.getItem("mazuMaintenance")||"null");
+          if(c){show(!!c.maintenance,c.message||"");return;}}catch(e){}
+        if(document.body.contains(el))el.textContent="分享版目前顯示：暫時讀不到維護狀態，稍後再開後台確認。";
+      });
+  })();
   $("mCreatorMode").onclick=function(){creatorMode=!creatorMode;savePlayCount();openCreatorPanel();};
   $("mCreatorReset").onclick=function(){playCount=0;playCountTotal=0;savePlayCount();openCreatorPanel();};
   $("mCreatorBack").onclick=function(){
@@ -23760,40 +23780,98 @@ function init(){
 setTimeout(init,30);
 </script>
 <script>
-/* 維護模式即時同步（v7.15）：分享版與 GitHub 版打開時即時讀取
-   創作者後台維護狀態檔 maintenance.json（後台切換維護時由小助理
-   更新此檔），每 15 秒再確認一次。後台開維護＝這裡全屏顯示
+/* 維護模式即時同步（v7.15，創作者預覽 v7.23）：分享版與 GitHub 版
+   打開時即時讀取創作者後台維護狀態檔 maintenance.json（後台切換維護時
+   由小助理更新此檔），每 15 秒再確認一次。後台開維護＝玩家全屏看到
    「廟宇維護中」擋住開始參拜；後台關維護＝自動恢復，不用改檔案、
-   不用重新發布。已在參拜中的不中斷。 */
+   不用重新發布。已在參拜中的不中斷。
+   只有創作者能預覽與進入測試：維護畫面左下角 DYS 記號連點五下
+   （或這台裝置已開啟創作者模式）才出現創作者預覽列，可確認玩家
+   現在看到的畫面，也可進入遊戲測試；測試中上方小牌可隨時切回
+   玩家畫面。進入測試只限這次開啟，重新整理就回到維護畫面，
+   一般玩家看不到預覽列、也進不去。後台版同步同一份程式，
+   維護時後台一樣能這樣進入測試。 */
 (function(){
   var STATE_URL="https://miss081120-collab.github.io/mazu-temple-game/maintenance.json";
   var maint=null, maintMsg="廟宇整理中，請稍後再來參拜。", gotAnswer=false;
+  var creatorUnlocked=false, creatorBypass=false, previewing=false, barHidden=false;
+  var dysTaps=0, dysTapAt=0;
   try{
     var cached=localStorage.getItem("mazuMaintenance");
     if(cached){var c=JSON.parse(cached);maint=!!c.maintenance;if(c.message)maintMsg=c.message;}
   }catch(e){}
+  function creatorDevice(){
+    if(typeof creatorMode!=="undefined"&&creatorMode)return true;
+    try{var pc=JSON.parse(localStorage.getItem("mazuPlayCount")||"null");
+      return !!(pc&&pc.creator);}catch(e){return false;}
+  }
   var ov=document.createElement("div");
   ov.id="maintOverlay";
   ov.setAttribute("role","alert");
   ov.style.cssText="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:rgba(26,15,10,.96);color:#f7ecd4;font-family:inherit";
   ov.innerHTML="<div style='font-size:30px;font-weight:900;color:#f3d9a4;letter-spacing:.12em'>廟宇維護中</div>"+
     "<div id='maintOverlayMsg' style='font-size:18px;line-height:1.7;max-width:420px'></div>"+
-    "<div style='font-size:14px;color:#c9b18a'>請稍後再來參拜，願您平安順心。</div>";
+    "<div style='font-size:14px;color:#c9b18a'>請稍後再來參拜，願您平安順心。</div>"+
+    "<div id='maintCreatorBar' style='display:none;flex-direction:column;align-items:center;gap:9px;margin-top:16px;padding:12px 16px;max-width:min(440px,92vw);background:rgba(255,247,230,.08);border:1px solid rgba(212,164,74,.55);border-radius:14px'>"+
+      "<div id='maintCreatorNote' style='font-size:13.5px;line-height:1.6;color:#f3d9a4'>創作者預覽：這就是玩家現在看到的畫面。</div>"+
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;justify-content:center'>"+
+        "<button type='button' id='maintEnterBtn' style='min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid #e9c46a;background:linear-gradient(180deg,#b02a24,#7e1712);color:#ffe9bd;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer'>進入遊戲測試</button>"+
+        "<button type='button' id='maintBarHideBtn' style='min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(212,164,74,.7);background:transparent;color:#f3d9a4;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer'>隱藏預覽列</button>"+
+      "</div>"+
+    "</div>"+
+    "<button type='button' id='maintDys' aria-label='創作者記號 DYS' style='position:absolute;left:12px;bottom:calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(43,18,10,.34);border:1px solid rgba(212,164,74,.3);border-radius:999px;padding:0 6px 1px;line-height:1;transform:rotate(-3deg);transform-origin:left bottom;white-space:nowrap;cursor:pointer;font-family:inherit'>"+
+      "<span style='font-family:\"Great Vibes\",\"Segoe Script\",\"Brush Script MT\",cursive;font-size:10px;font-style:italic;letter-spacing:.04em;color:#e9c46a'>DYS</span>"+
+      "<span style='margin-left:3px;font-size:6.5px;font-weight:900;letter-spacing:.18em;color:rgba(243,217,164,.85)'>創作</span>"+
+    "</button>";
   document.body.appendChild(ov);
+  var badge=document.createElement("div");
+  badge.id="maintCreatorBadge";
+  badge.style.cssText="position:fixed;top:calc(50px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:310;display:none;align-items:center;gap:8px;max-width:94vw;padding:5px 8px 5px 13px;background:rgba(43,18,10,.88);border:1px solid rgba(212,164,74,.7);border-radius:999px;color:#f3d9a4;font-size:12.5px;font-weight:700;white-space:nowrap";
+  badge.innerHTML="<span>維護中・創作者測試中</span>"+
+    "<button type='button' id='maintPreviewBtn' style='min-height:32px;padding:4px 12px;border-radius:999px;border:1.5px solid #e9c46a;background:rgba(120,40,20,.9);color:#ffe9bd;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer'>玩家畫面</button>";
+  document.body.appendChild(badge);
   function started(){return typeof G!=="undefined"&&G.started;}
   function apply(){
-    var show=maint===true&&!started();
+    if(maint===false){creatorBypass=false;previewing=false;}
+    if(!creatorUnlocked&&creatorDevice())creatorUnlocked=true;
+    var locked=maint===true&&!started()&&!creatorBypass;
+    var show=locked||(maint===true&&previewing);
     ov.style.display=show?"flex":"none";
     var m=document.getElementById("maintOverlayMsg");
     if(m)m.textContent=maintMsg;
+    var bar=document.getElementById("maintCreatorBar");
+    if(bar)bar.style.display=(show&&creatorUnlocked&&!barHidden)?"flex":"none";
+    var note=document.getElementById("maintCreatorNote");
+    if(note)note.textContent=previewing?
+      "創作者預覽：玩家現在看到的就是這個維護畫面，您的測試不會被中斷。":
+      "創作者預覽：這就是玩家現在看到的畫面，只有您看得到這一列。";
+    var enterBtn=document.getElementById("maintEnterBtn");
+    if(enterBtn)enterBtn.textContent=previewing?"回到測試":"進入遊戲測試";
+    badge.style.display=(maint===true&&creatorBypass&&!previewing)?"flex":"none";
     var bs=document.getElementById("btnStart");
-    if(bs&&show){bs.disabled=true;bs.dataset.maintLocked="1";bs.textContent=maintMsg;}
-    else if(bs&&maint===false&&bs.dataset.maintLocked){
+    if(bs&&locked){bs.disabled=true;bs.dataset.maintLocked="1";bs.textContent=maintMsg;}
+    else if(bs&&bs.dataset.maintLocked&&(maint===false||creatorBypass)){
       delete bs.dataset.maintLocked;
       if(typeof sceneReady!=="undefined"&&sceneReady){bs.disabled=false;bs.textContent=started()?"換好，繼續參拜":"前往媽祖廟";}
       else bs.textContent="廟宇準備中…";
     }
   }
+  document.getElementById("maintDys").addEventListener("click",function(){
+    var now=performance.now();
+    if(now-dysTapAt>2500)dysTaps=0;
+    dysTapAt=now;dysTaps++;
+    if(dysTaps>=5){dysTaps=0;creatorUnlocked=true;barHidden=false;apply();}
+  });
+  document.getElementById("maintEnterBtn").addEventListener("click",function(){
+    if(previewing)previewing=false;else creatorBypass=true;
+    apply();
+  });
+  document.getElementById("maintBarHideBtn").addEventListener("click",function(){
+    barHidden=true;apply();
+  });
+  document.getElementById("maintPreviewBtn").addEventListener("click",function(){
+    previewing=true;barHidden=false;apply();
+  });
   function check(){
     fetch(STATE_URL+"?t="+Date.now(),{cache:"no-store"})
       .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
