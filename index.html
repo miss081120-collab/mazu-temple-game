@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.15</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.17</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.15</div>
+    <div id="verTag">新版 v7.17</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -6081,7 +6081,7 @@ function sfxGong(){
 /* ================= 3D 場景基礎 ================= */
 var scene,camera,renderer,clock;
 var sceneReady=false,sunLight=null;
-var hemiLight=null,fillLight=null,altarLightRef=null,hallLightRef=null,skyMat=null,westLight=null,eastLight=null,deityFillRef=null;
+var hemiLight=null,fillLight=null,altarLightRef=null,hallLightRef=null,skyMat=null,westLight=null,eastLight=null,deityFillRef=null,deitySpotRef=null,ENV_TEX=null;
 var starMat=null,moonMesh=null,sunMesh=null,poolLight=null,pavilionLight=null,courtyardLight=null;
 var outdoorLampMats=[],outdoorGlows=[],outdoorPools=[],facadeSpots=[]; /* 廟外裝置燈：庭院燈＋投射燈 */
 var _outdoorPanelMat=null,_outdoorLensMat=null;
@@ -6142,7 +6142,7 @@ WATCH_BLOCKERS.push({x:10.1,z:9.3,r:1.65,yMin:1.95,yMax:4.5,camOnly:true});
 WATCH_BLOCKERS.push({x:-14.5,z:11,r:1.9,yMin:2.2,yMax:5.2,camOnly:true});
 WATCH_BLOCKERS.push({x:16.8,z:9.8,r:1.8,yMin:2.2,yMax:5.0,camOnly:true});
 var fadeGroup=null,fadeMats=[];
-var treeGroups=[]; /* 起風時樹冠跟著輕搖 */
+var treeGroups=[]; /* 樹木群組（靜態合併時排除清單用） */
 var anims=[];               /* {t,dur,fn,done} 動畫佇列 */
 var smokeSystems=[],flameGroups={};
 var koiFish=[],poolTurtles=[],fountainPts=null,lampMeshes=[],lampTower=null,wishTags=[],lanterns=[],poolBells=[];
@@ -6185,7 +6185,6 @@ function mat(color,rough,metal){
   /* 共用細緻顆粒紋理＋凹凸：木石銅布都有材質感，不再是平面色塊（不增加貼圖數量） */
   if(!MAT_CACHE[key])MAT_CACHE[key]=new THREE.MeshStandardMaterial({
     color:color,map:grainTex(),bumpMap:grainTex(),bumpScale:0.032,
-    roughnessMap:grainTex(),
     roughness:rough==null?0.78:rough,metalness:metal||0,
     envMapIntensity:(metal||0)>0.3?1.05:0.36}); /* 金屬吃環境反射；非金屬收反光，不再塑膠亮面 */
   return MAT_CACHE[key];
@@ -6266,7 +6265,7 @@ function texMat(color,kind,rough){
     /* 粗糙度圖不可用深色貼圖本身（深色=低粗糙度，頭髮衣物會變塑膠亮面），
        改用近白顆粒圖；頭髮與布料粗糙度墊高、環境反射收低，霧面自然 */
     m=new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:kind==="hair"?0.012:0.02,
-      roughnessMap:grainTex(),roughness:Math.max(rough==null?0.86:rough,kind==="hair"?0.9:0.88),
+      roughness:Math.max(rough==null?0.86:rough,kind==="hair"?0.9:0.88),
       metalness:0,envMapIntensity:kind==="hair"?0.12:0.18});
   }
   if(kind==="hair")m.side=THREE.DoubleSide;
@@ -6331,7 +6330,7 @@ function lacquerMat(color){
    幾千個零件不再各建一份，載入與選信徒都快很多 */
 var UNIT_SPHERE=null;
 function unitSphere(){
-  if(!UNIT_SPHERE){UNIT_SPHERE=new THREE.SphereGeometry(1,IS_MOBILE?14:20,IS_MOBILE?10:14); /* 輪廓更圓滑逼真，共用幾何不增加繪製次數 */UNIT_SPHERE.userData.shared=true;}
+  if(!UNIT_SPHERE){UNIT_SPHERE=new THREE.SphereGeometry(1,14,10); /* 電腦手機同一細分：幾千零件的頂點量直接少四成，輪廓一樣圓滑 */ /* 輪廓更圓滑逼真，共用幾何不增加繪製次數 */UNIT_SPHERE.userData.shared=true;}
   return UNIT_SPHERE;
 }
 function ell(rx,ry,rz,material,x,y,z,parent){
@@ -6342,7 +6341,7 @@ function ell(rx,ry,rz,material,x,y,z,parent){
 }
 /* 從關節往下垂的肢段（上粗下細） */
 function limbDown(parent,yOff,len,rTop,rBottom,material){
-  var m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,len,IS_MOBILE?12:16),material);
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,len,12),material);
   m.position.y=yOff-len/2;m.castShadow=true;m.receiveShadow=true;
   parent.add(m);return m;
 }
@@ -6352,7 +6351,7 @@ function box(w,h,d,color,x,y,z,parent,rough,metal){
   (parent||scene).add(m);return m;
 }
 function cyl(rt,rb,h,color,x,y,z,parent,seg,rough,metal){
-  var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||(IS_MOBILE?10:14)),mat(color,rough,metal));
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||(IS_MOBILE?10:12)),mat(color,rough,metal));
   m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;
   (parent||scene).add(m);return m;
 }
@@ -6706,10 +6705,10 @@ function pixelRatioFor(){
   /* 解析度封頂：電腦大螢幕不再用滿版高解析度硬撐，總像素有上限，
      畫面一樣清楚、速度明顯變順；精緻模式上限放寬 */
   var vs=viewSize();
-  var cap=isSmooth()?(IS_MOBILE?0.85:1.0):(IS_MOBILE?1.35:1.5);
-  var maxPx=isSmooth()?1350000:2600000;
+  var cap=isSmooth()?(IS_MOBILE?0.75:0.8):(IS_MOBILE?1.35:1.5);
+  var maxPx=isSmooth()?(IS_MOBILE?850000:950000):2600000; /* 流暢模式總像素再降三成，電腦手機都不卡，畫面只是微微柔一點 */
   var byArea=Math.sqrt(maxPx/Math.max(1,vs.w*vs.h));
-  return Math.max(0.55,Math.min(devicePixelRatio||1,cap,byArea));
+  return Math.max(0.5,Math.min(devicePixelRatio||1,cap,byArea));
 }
 function initScene(){
   scene=new THREE.Scene();
@@ -6756,7 +6755,7 @@ function initScene(){
     envPanel(0xffb85e,2.2,-14,4,6,0,Math.PI/2);
     envPanel(0xffc98a,1.8,14,4,6,0,-Math.PI/2);
     envPanel(0xfff3da,1.4,0,5,-16,0,0);
-    scene.environment=pmrem.fromScene(envScene,0.06).texture;
+    ENV_TEX=pmrem.fromScene(envScene,0.06).texture;scene.environment=isSmooth()?null:ENV_TEX; /* 流暢模式不算環境反射，省下每像素一大筆；精緻模式才開 */
     if("environmentIntensity" in scene)scene.environmentIntensity=0.34;
     pmrem.dispose();
   }catch(e){}
@@ -6842,7 +6841,7 @@ function initScene(){
   scene.add(hemiLight);
   var sun=new THREE.DirectionalLight(0xfff0d0,2.42); /* 主光拉出明暗，體積感出來 */
   sun.position.set(18,30,16);sun.castShadow=!isSmooth();
-  sun.shadow.mapSize.set(IS_MOBILE?1024:2048,IS_MOBILE?1024:2048);
+  sun.shadow.mapSize.set(IS_MOBILE?1024:1536,IS_MOBILE?1024:1536);
   sun.shadow.radius=4;sun.shadow.normalBias=0.02;
   sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;
   sun.shadow.camera.far=80;sun.shadow.bias=-0.0004;
@@ -9364,7 +9363,7 @@ function buildDeities(){
   var deitySpot=new THREE.SpotLight(0xffd9a0,35,26,0.64,0.9,1.55); /* 柔和側光，邊緣更散不刺眼 */
   deitySpot.position.set(3.4,7.2,-5.2); /* 側上方打光，神像有明暗立體，不把慈面洗成白紙 */
   deitySpot.target.position.set(0,3.4,-12.8);
-  scene.add(deitySpot);scene.add(deitySpot.target);
+  scene.add(deitySpot);scene.add(deitySpot.target);deitySpotRef=deitySpot;
   var deityFill=new THREE.PointLight(0xffe4b8,7,13,1.8);
   deityFill.position.set(0,3.2,-8.6);scene.add(deityFill);deityFillRef=deityFill;
   /* 將軍名牌 */
@@ -10347,7 +10346,7 @@ function buildRestParking(){
   colliders.push({x:13.45,z:11.5,r:0.35,h:1.7});
 }
 function buildProps(){
-  buildAccessibleRamp();buildPavilion();buildRestBenches();buildRestArea();buildRestParking();buildTiangongBurner();buildOutdoorLamps();buildMazuBurner();buildPool();buildBell();buildWishTree();buildJinlu();buildBellDrum();buildChantGroup();
+  buildAccessibleRamp();buildPavilion();buildRestBenches();buildRestArea();buildRestParking();buildTiangongBurner();buildOutdoorLamps();buildMazuBurner();buildPool();buildBell();buildWishTree();buildJinlu();buildBellDrum();
   /* 大型設施地面接觸影：涼亭、休息區、許願池、廟前台階都穩穩落在地上 */
   [[-8.8,12.6,3.4,3.4],[10,18.2,4.9,7.6],[-9.6,3.6,3.6,3.6],[0,-4.6,5.6,1.9],
    [8.35,-0.7,1.9,2.6],[-8.6,-0.6,1.6,1.6]].forEach(function(ao){
@@ -10744,140 +10743,10 @@ function buildBellDrum(){
   colliders.push({x:7.35,z:-6.7,r:0.95,h:3.1});
 }
 
-/* ================= 初一、十五誦經團（殿內誦經） =================
-   農曆初一、十五，誦經團在殿內兩排合十誦經：領經者敲木魚、引磬，
-   團員面前經書架，身體隨木魚節拍微微俯仰。其他日子不出現。 */
-var chantGroup=null,chantMembers=[],chantMallet=null,chantOn=false,chantBeat=0,chantTimer=null;
-function isChantDay(){var d=toLunar(new Date()).day;return d===1||d===15;}
-function buildChantGroup(){
-  chantGroup=new THREE.Group();scene.add(chantGroup);
-  chantGroup.visible=isChantDay();
-  var tops=[0x2e3a4a,0x3a3f4a,0x4a3a2e,0x33473c,0x40334a,0x2e3a4a,0x54432e,0x3a3f4a];
-  var spots=[];
-  [-8.5,-7.5].forEach(function(z){[-3.6,-2.6,2.6,3.6].forEach(function(x){spots.push([x,z]);});});
-  spots.forEach(function(sp,i){
-    var base=i%3===2?CHAR_TYPES[3]:CHAR_TYPES[1]; /* 師姐與老菩薩為主 */
-    var cfg=Object.assign({},base,{top:tops[i],bottom:0x2e2a33,skirt:false,
-      h:1.56+(i%4)*0.03,mood:"calm"});
-    var hu=buildHuman(cfg);
-    hu.g.traverse(function(o){if(o.isMesh)o.castShadow=false;});
-    hu.g.position.set(sp[0],floorY(sp[0],sp[1]),sp[1]);
-    hu.g.rotation.y=Math.PI; /* 面朝媽祖神案誦經 */
-    hu.pose="pray"; /* 雙掌合十 */
-    chantGroup.add(hu.g);
-    chantMembers.push({hu:hu,phase:i*0.35});
-    /* 經書架：小桌＋斜放經書（紅封面、白頁面） */
-    var st=new THREE.Group();st.position.set(sp[0],floorY(sp[0],sp[1]),sp[1]-0.55);chantGroup.add(st);
-    box(0.5,0.05,0.36,0x6b3a24,0,0.72,0,st,0.75);
-    [[-0.2,-0.13],[0.2,-0.13],[-0.2,0.13],[0.2,0.13]].forEach(function(lg){
-      box(0.05,0.72,0.05,0x5d2a16,lg[0],0.36,lg[1],st,0.8);});
-    var book=box(0.4,0.035,0.3,0x8f1d22,0,0.79,0,st,0.7);book.rotation.x=-0.32;
-    var pages=box(0.36,0.02,0.26,0xf6ecd8,0,0.805,0.012,st,0.9);pages.rotation.x=-0.32;
-  });
-  /* 領經者：前排左側，面前木魚與引磬 */
-  var leadCfg=Object.assign({},CHAR_TYPES[1],{top:0x5d2a16,bottom:0x2e2a33,skirt:false,h:1.62,mood:"calm"});
-  var lead=buildHuman(leadCfg);
-  lead.g.traverse(function(o){if(o.isMesh)o.castShadow=false;});
-  lead.g.position.set(-1.65,floorY(-1.65,-9.0),-9.0);
-  lead.g.rotation.y=Math.PI;lead.pose="pray";
-  chantGroup.add(lead.g);
-  chantMembers.push({hu:lead,phase:0,leader:true});
-  var lt=new THREE.Group();lt.position.set(-1.65,floorY(-1.65,-9.55),-9.55);chantGroup.add(lt);
-  box(0.85,0.06,0.5,0x6b3a24,0,0.74,0,lt,0.75);
-  [[-0.36,-0.18],[0.36,-0.18],[-0.36,0.18],[0.36,0.18]].forEach(function(lg){
-    box(0.06,0.74,0.06,0x5d2a16,lg[0],0.37,lg[1],lt,0.8);});
-  box(0.8,0.05,0.44,0xc22e2e,0,0.79,0,lt,0.85);               /* 紅桌巾 */
-  var fish=ell(0.17,0.13,0.15,texMat(0x8a3a22,"wood",0.6),-0.2,0.93,0,lt); /* 木魚圓潤魚身 */
-  ell(0.1,0.05,0.09,texMat(0xa34a2a,"wood",0.6),-0.2,1.03,0,lt);
-  box(0.2,0.025,0.05,0x3a1c10,-0.2,0.9,0.13,lt,0.9);          /* 木魚開口縫 */
-  cyl(0.13,0.15,0.05,0xc22e2e,0.24,0.84,0,lt,20,0.9);         /* 引磬錦墊 */
-  var qing=ell(0.115,0.07,0.115,mat(0xd4a44a,0.28,0.9),0.24,0.9,0,lt); /* 引磬金碗 */
-  chantMallet=new THREE.Group();chantMallet.position.set(-0.2,1.22,0.3);lt.add(chantMallet);
-  var malletStick=cyl(0.014,0.014,0.34,0x8a5a3a,0,-0.1,-0.12,chantMallet,8,0.8);
-  malletStick.rotation.x=0.7;
-  sph(0.04,0xc22e2e,0,-0.2,-0.24,chantMallet,1,1,1,0.8);     /* 木魚槌紅絨頭 */
-  var sign=textPlane("誦 經 團",0.9,0.34,"#5d2a16","#f6d98a",76,false);
-  sign.position.set(-1.65,1.35,-6.9);chantGroup.add(sign);
-  box(0.05,1.1,0.05,0x6b3a24,-1.65,0.75,-6.92,chantGroup,0.8);
-}
-function updateChant(dt,t){
-  if(!chantGroup||!chantGroup.visible)return;
-  chantMembers.forEach(function(m){
-    updateHuman(m.hu,dt,false,1);
-    var bow=Math.sin(t*2.6+m.phase)*0.5+0.5; /* 隨木魚節拍俯仰 */
-    m.hu.g.rotation.x=bow*0.045;
-    if(m.hu.headG)m.hu.headG.rotation.x=0.14+bow*0.09; /* 低頭看經書、微微點頭 */
-  });
-  if(chantMallet){
-    var ph=(performance.now()%620)/620;
-    chantMallet.rotation.x=-Math.sin(Math.min(1,ph*1.6)*Math.PI)*0.5; /* 槌落木魚 */
-  }
-}
-/* 誦經聲：木魚篤篤、引磬清亮、團員低聲齊誦（柔和人聲感長音），
-   音量收斂不破音，背景音樂持續不中斷 */
-function chantKnock(t){
-  [[620,0.05,0.09],[1240,0.02,0.05],[310,0.035,0.07]].forEach(function(p){
-    var o=AC.createOscillator(),g=AC.createGain();
-    o.type="sine";o.frequency.value=p[0];
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p[1],t+0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+p[2]);
-    o.connect(g);g.connect(masterGain);g.connect(reverbSend());
-    o.start(t);o.stop(t+p[2]+0.02);
-  });
-}
-function chantQing(t){
-  [1568,2349,3136].forEach(function(f,i){
-    var o=AC.createOscillator(),g=AC.createGain();
-    o.type="sine";o.frequency.value=f;
-    var v=0.028/(i+1);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+2.4);
-    o.connect(g);g.connect(masterGain);g.connect(reverbSend());
-    o.start(t);o.stop(t+2.5);
-  });
-}
-function chantVoice(t,freq){
-  /* 齊誦長音：基音＋泛音經低通，像多人低聲誦經，不刺耳 */
-  var f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=900;f.Q.value=0.6;
-  var g=AC.createGain();
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.02,t+0.12);
-  g.gain.setValueAtTime(0.02,t+0.42);g.gain.linearRampToValueAtTime(0,t+0.62);
-  f.connect(g);g.connect(masterGain);g.connect(reverbSend());
-  [[1,1],[2,0.35],[3,0.12]].forEach(function(p){
-    var o=AC.createOscillator();o.type="triangle";o.frequency.value=freq*p[0];
-    var og=AC.createGain();og.gain.value=p[1];
-    o.connect(og);og.connect(f);o.start(t);o.stop(t+0.65);
-  });
-}
-function startChanting(){
-  if(chantOn||!isChantDay())return;
-  initAudio();if(!AC)return;
-  chantOn=true;chantBeat=0;
-  if(chantGroup)chantGroup.visible=true;
-  var notes=[196,196,220,196,174.61,196,220,246.94];
-  chantTimer=setInterval(function(){
-    if(!AC||document.hidden)return;
-    if(AC.state!=="running"){ensureAudio();return;}
-    var t=AC.currentTime+0.03;
-    chantKnock(t);                                  /* 木魚每拍一下 */
-    chantVoice(t,notes[chantBeat%notes.length]);    /* 齊誦一句 */
-    if(chantBeat%16===0)chantQing(t);               /* 引磬起腔 */
-    chantBeat++;
-    if(chantBeat>=64){                              /* 一段誦經圓滿 */
-      clearInterval(chantTimer);chantTimer=null;chantOn=false;
-      chantQing(t+0.62);                            /* 引磬收腔 */
-      setTimeout(function(){
-        launchFireworksShow(function(){startChanting();}); /* 煙火放完再誦下一段 */
-      },1400);
-    }
-  },620);
-}
-
-/* ================= 誦經圓滿・廟外高空煙火 =================
-   初一、十五誦經一段圓滿後，廟外南側天空高空煙火綻放：
-   火箭升空、彩色火花球炸開緩緩垂落，伴低沉爆聲與細碎劈啪聲，
-   音量收斂不破音；放完誦經團再繼續下一段誦經。 */
-var fireworks=[],fireworksOn=false;
+/* ================= 廟外高空煙火 =================
+   進香團迎駕等場合施放：火箭升空、彩色火花球炸開緩緩垂落，
+   伴低沉爆聲與細碎劈啪聲，音量收斂不破音。 */
+var fireworks=[];
 var fwBlend=0,fwFlash=null,fwFlashT=0,fwLastPt=null,fwHoldUntil=0; /* 看熱鬧先煙花：爆點之間鏡頭停留不亂晃 */ /* 廟外看煙火鏡頭混合權重＋爆開閃光 */
 function sfxFireworkBoom(){
   if(!AC)return;var t=AC.currentTime;
@@ -11110,28 +10979,13 @@ function updateFireworks(dt){
     }
   }
 }
-function launchFireworksShow(done){
-  if(fireworksOn){if(done)done();return;}
-  fireworksOn=true;
-  toast("誦經圓滿——廟外高空煙火綻放，抬頭看天空！",5600);
-  var shots=0,total=15;
-  var iv=setInterval(function(){
-    launchFirework();
-    if(shots%3===2)setTimeout(launchFirework,260); /* 齊放 */
-    shots++;
-    if(shots>=total){
-      clearInterval(iv);
-      setTimeout(function(){fireworksOn=false;if(done)done();},4200);
-    }
-  },1150);
-}
 function playBellDrum(auto){
   if(bellDrumPlaying)return;
   initAudio(); /* 確保音訊醒著，鐘鼓聲才出得來 */
   bellDrumPlaying=true;
   duckMusic(7.5); /* 鐘鼓齊鳴時背景音樂退後 */
   var L=toLunar(new Date());
-  if(auto)toast("今日農曆"+(L.day===1?"初一":"十五")+"，廟裡鐘鼓齊鳴，誦經團在殿內誦經，祈求平安順遂。",5600);
+  if(auto)toast("今日農曆"+(L.day===1?"初一":"十五")+"，廟裡鐘鼓齊鳴，祈求平安順遂。",5600);
   else toast("鐘鼓齊鳴——農曆初一、十五會自動敲打喔。",4200);
   function strikeBell(){
     sfxBell(true);
@@ -14069,7 +13923,7 @@ function updateVisitor(npc,dt){
       else{npc.crowdState="in";npc.wp=1;npc.pauseT=0;npc.act=null;}
       updateHuman(hu,dt,false,1);return;
     }
-    var csp=1.15*wxSpeedMul(npc); /* 進廟離廟也依天氣調整步伐 */
+    var csp=1.15;
     pos.x+=cdx/cdist*csp*dt;pos.z+=cdz/cdist*csp*dt;pos.y=floorY(pos.x,pos.z);
     var cth=Math.atan2(cdx,cdz),cdiff=((cth-hu.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
     hu.g.rotation.y+=cdiff*Math.min(1,dt*6);
@@ -14234,7 +14088,7 @@ function updateVisitor(npc,dt){
       }else npc.wp=(npc.wp+1)%route.length;
     }else{
       var tgDm=Math.hypot(dx,dz)||1;
-      var mx=dx/tgDm,mz=dz/tgDm,speed=npc.speed*wxSpeedMul(npc); /* 下雨加快腳步、炎熱放慢 */
+      var mx=dx/tgDm,mz=dz/tgDm,speed=npc.speed;
       /* 與其他香客保持距離 */
       for(var i=0;i<npcs.length;i++){
         var other=npcs[i];
@@ -17771,7 +17625,7 @@ function updateParade(dt,t){
   if(bothActive!==paradePerfReduced){
     paradePerfReduced=bothActive;
     /* 兩團同時在場人物最多：影子隔格更新顧順暢，進香團本身照常完整出現 */
-    shadowEvery=isSmooth()?999:(bothActive?3:Math.max(IS_MOBILE?2:1,qualityStep>=2?3:1));
+    shadowEvery=isSmooth()?999:(bothActive?3:Math.max(2,qualityStep>=2?3:2)); /* 精緻模式陰影也隔格重算，電腦版不再每格重畫整張陰影圖 */
     var hideKinds=["backpack","worker","teacher","farmer"];
     npcs.forEach(function(n){
       if(n.roaming&&hideKinds.indexOf(n.kind)>=0){
@@ -17798,8 +17652,6 @@ function talkTo(npc){
     (effMood&&MOOD_LINES[effMood]&&Math.random()<0.75?
       MOOD_LINES[effMood][Math.floor(Math.random()*MOOD_LINES[effMood].length)]:
       NPC_LINES[Math.floor(Math.random()*NPC_LINES.length)]);
-  if(WX.type!=="sunny"&&Math.random()<0.45&&WX_LINES[WX.type])
-    line=pickOne(WX_LINES[WX.type]); /* 香客依天氣聊天，像真實生活 */
   bubbleNpc=npc;bubbleUntil=performance.now()+4200;
   npc.talking=true;
   /* 跪墊香客聊天時繼續跪著／合十面朝媽祖，不起身揮手、不轉身 */
@@ -18206,546 +18058,6 @@ function tickCameraFix(dt){
   }else camFix.blockedT=Math.max(0,camFix.blockedT-dt*2);
 }
 
-/* ================= 天氣效果：晴、炎熱、多雲、起風、小雨、大雨 =================
-   天氣自己慢慢變化（也可點右上角「天氣」切換）：雲層、雨絲、
-   地面潮濕水窪、風吹樹冠燈籠爐煙、雨聲風聲雷聲；
-   香客依天氣動作：下雨撐傘加快腳步、進殿收傘、炎熱搧扇擦汗戴帽、
-   起風扶帽扶髮、陰天搓手臂看天，像真實生活一樣。 */
-var WX_PARAMS={
-  sunny:{rain:0,wind:0.14,cloud:0.08,heat:0.25,sun:1,fogN:52,fogF:168},
-  hot:{rain:0,wind:0.08,cloud:0.03,heat:1,sun:1.1,fogN:56,fogF:175},
-  cloudy:{rain:0,wind:0.28,cloud:0.72,heat:0.05,sun:0.55,fogN:40,fogF:132},
-  wind:{rain:0,wind:1,cloud:0.42,heat:0.05,sun:0.8,fogN:44,fogF:140},
-  rain:{rain:0.55,wind:0.4,cloud:0.9,heat:0,sun:0.4,fogN:27,fogF:98},
-  storm:{rain:1,wind:0.85,cloud:1,heat:0,sun:0.28,fogN:19,fogF:76}
-};
-var WX_LABEL={sunny:"晴天",hot:"炎熱",cloudy:"多雲",wind:"起風",rain:"小雨",storm:"大雨"};
-var WX_TOAST={
-  sunny:"天氣放晴了，陽光灑進廟埕。",
-  hot:"天氣炎熱，香客搧扇子、擦汗，走到陰涼處休息。",
-  cloudy:"天色轉陰，雲層變厚了。",
-  wind:"起風了，燈籠輕晃，香客扶著帽子走。",
-  rain:"下起小雨了，香客撐起傘、加快腳步。",
-  storm:"雨變大了，香客撐傘躲雨，走路小心。"
-};
-var WX_LINES={
-  hot:["今天好熱喔，拜拜完要去涼亭喝杯茶，搧搧扇子。","太陽好大，還好廟埕有樹蔭，慢慢走不急。","熱到一直擦汗，媽祖娘娘保佑大家平安健康。"],
-  cloudy:["天色陰陰的，雲好厚，好像快下雨了。","多雲的天氣涼涼的，來拜拜剛剛好。","抬頭看看天，雲飄得好快喔。"],
-  wind:["風好大，帽子差點被吹走，要扶好。","起風了，燈籠搖搖晃晃，好有廟會的感覺。","風吹過來涼涼的，頭髮都亂了，哈哈。"],
-  rain:["下雨了，還好有帶傘，慢慢走不要滑倒。","雨天來拜拜，心更靜，娘娘會護佑大家出入平安。","傘撐好、鞋子小心，廟埕地板濕濕的。"],
-  storm:["雨好大喔，先在廟裡躲一下雨再走。","雷聲好響，站在屋簷下等雨小一點。","大雨天還來拜拜，誠心最重要，走路要小心。"]
-};
-var WX={type:"sunny",cur:{rain:0,wind:0.14,cloud:0.08,heat:0.25,sun:1,fogN:52,fogF:168},
-  timer:70,windDir:0.7,windX:0.1,windZ:0.05,gust:0,flash:0,thunderT:12,
-  base:null,built:false,rainPts:null,rainPos:null,rainSeed:null,
-  splashPts:null,splashT:0,leafPts:null,leafPos:null,clouds:[],wetMat:null,
-  puddleMats:[],audioT:0,rainGain:null,windGain:null};
-(function(){
-  var m=/[?&]weather=(sunny|hot|cloudy|wind|rain|storm)/.exec(location.search||"");
-  var hr=new Date().getHours(),mo=new Date().getMonth()+1;
-  if(m)WX.type=m[1];
-  else if(hr>=10&&hr<=15&&mo>=5&&mo<=9&&Math.random()<0.45)WX.type="hot";
-  else if(Math.random()<0.22)WX.type="cloudy";
-  else if(Math.random()<0.1)WX.type="rain";
-  var p=WX_PARAMS[WX.type];
-  WX.cur={rain:p.rain,wind:p.wind,cloud:p.cloud,heat:p.heat,sun:p.sun,fogN:p.fogN,fogF:p.fogF};
-})();
-function wxIsNight(){return WX.base?WX.base.night>0.55:(gameHour<5.6||gameHour>19);}
-function setWeather(type,announce,manual){
-  if(!WX_PARAMS[type])return;
-  if(type==="hot"&&wxIsNight())type="cloudy";
-  WX.type=type;
-  if(manual)WX.manual=true; /* 後台更換後固定此天氣，按隨機才恢復 */
-  WX.timer=80+Math.random()*70; /* 分享版天氣隨機變更，不顯示標籤 */
-}
-function cycleWeather(){
-  var order=["sunny","hot","cloudy","wind","rain","storm"];
-  var i=order.indexOf(WX.type);
-  setWeather(order[(i+1)%order.length],true);
-}
-function pickNextWeather(){
-  var hr=gameHour,mo=new Date().getMonth()+1,pool=[];
-  function add(t,w){for(var i=0;i<w;i++)pool.push(t);}
-  add("sunny",hr>=7&&hr<=17?5:2);
-  if(hr>=9.5&&hr<=16&&mo>=4&&mo<=10)add("hot",mo>=6&&mo<=9?5:2);
-  add("cloudy",4);add("wind",2);add("rain",mo>=5&&mo<=9?3:2);
-  if(WX.type!=="storm")add("storm",1);
-  var next=pool[(Math.random()*pool.length)|0];
-  if(next===WX.type)next=pool[(Math.random()*pool.length)|0];
-  return next;
-}
-function wxSpeedMul(npc){
-  if(!npc||!npc.human)return 1;
-  var pos=npc.human.g.position;
-  if(pos.z<-5.2)return 1; /* 殿內照常慢慢拜 */
-  var careful=npc.kind==="wheelchair"||npc.kind==="crutch"||npc.kind==="cane"||
-    npc.kind==="pregnant"||npc.kind==="stroller"||npc.kind==="toddler";
-  var m=1;
-  if(WX.cur.rain>0.65)m=careful?0.82:1.24;       /* 大雨：年輕人快步躲雨，老弱慢行小心 */
-  else if(WX.cur.rain>0.25)m=careful?0.92:1.16;  /* 小雨加快腳步 */
-  if(WX.cur.heat>0.6)m*=0.9;                     /* 炎熱走慢一點 */
-  if(WX.cur.wind>0.7)m*=0.95;                    /* 風大逆風慢一點 */
-  return m;
-}
-var _wxColA=new THREE.Color(),_wxColB=new THREE.Color();
-function applyWeatherLight(){
-  if(!scene||!WX.base)return;
-  var b=WX.base,c=WX.cur;
-  var greyK=c.cloud*0.62*(1-b.night*0.45);
-  if(sunLight)sunLight.intensity=b.sun*c.sun+WX.flash*1.4;
-  if(hemiLight)hemiLight.intensity=b.hemi*(1-c.cloud*0.22)+WX.flash*0.25;
-  if(fillLight)fillLight.intensity=b.fill*(1-c.cloud*0.3);
-  _wxColA.setHex(b.bg);_wxColB.setHex(b.night>0.5?0x2a3644:0x8fa3b0);
-  _wxColA.lerp(_wxColB,greyK);
-  if(WX.flash>0.01)_wxColA.lerp(_wxColB.setHex(0xf4f7ff),WX.flash*0.55);
-  scene.background.copy(_wxColA);
-  if(scene.fog){
-    _wxColA.setHex(b.fog);_wxColB.setHex(b.night>0.5?0x33404e:0x9db2bc);
-    _wxColA.lerp(_wxColB,greyK);scene.fog.color.copy(_wxColA);
-    scene.fog.near=c.fogN;scene.fog.far=c.fogF;
-  }
-  if(skyMat){
-    _wxColA.setHex(b.sky);_wxColB.setHex(0x93a7b4);
-    _wxColA.lerp(_wxColB,c.cloud*0.72*(1-b.night*0.4));skyMat.color.copy(_wxColA);
-  }
-  if(renderer)renderer.toneMappingExposure=b.expo*(1-c.cloud*0.07)+WX.flash*0.12;
-  if(starMat)starMat.opacity=b.star*(1-c.cloud*0.92);
-  if(sunMesh)sunMesh.material.opacity=b.sunOp*(1-c.cloud*0.94);
-  if(moonMesh)moonMesh.material.opacity=b.moonOp*(1-c.cloud*0.9);
-  /* 陰雨天白天也亮燈，像真實廟宇 */
-  var lampBoost=Math.max(0,c.cloud-0.45)*1.1;
-  if(lampBoost>0.02){
-    outdoorLampMats.forEach(function(o){
-      o.m.emissiveIntensity=Math.max(o.m.emissiveIntensity,o.day+lampBoost*1.5);});
-    outdoorGlows.forEach(function(o){
-      o.s.material.opacity=Math.max(o.s.material.opacity,o.max*lampBoost*0.7);
-      o.s.visible=true;});
-    facadeSpots.forEach(function(sp){
-      sp.intensity=Math.max(sp.intensity,34*lampBoost);sp.visible=true;});
-    if(courtyardLight){courtyardLight.intensity=Math.max(courtyardLight.intensity,16*lampBoost);
-      courtyardLight.visible=true;}
-  }
-}
-function buildWeather(){
-  if(WX.built||!scene||!SOFT_TEX)return;
-  WX.built=true;
-  /* 雨絲 */
-  var rainTex=canvasTex(16,64,function(g){
-    var gr=g.createLinearGradient(0,0,0,64);
-    gr.addColorStop(0,"rgba(200,225,245,0)");
-    gr.addColorStop(0.45,"rgba(205,230,250,0.85)");
-    gr.addColorStop(1,"rgba(200,225,245,0.15)");
-    g.fillStyle=gr;g.fillRect(6,0,3,64);
-  });
-  var RN=1500;
-  WX.rainPos=new Float32Array(RN*3);WX.rainSeed=new Float32Array(RN);
-  for(var i=0;i<RN;i++){
-    WX.rainPos[i*3]=-23+Math.random()*46;
-    WX.rainPos[i*3+1]=Math.random()*24;
-    WX.rainPos[i*3+2]=-15+Math.random()*44;
-    WX.rainSeed[i]=0.75+Math.random()*0.5;
-  }
-  var rainGeo=new THREE.BufferGeometry();
-  rainGeo.setAttribute("position",new THREE.BufferAttribute(WX.rainPos,3));
-  WX.rainPts=new THREE.Points(rainGeo,new THREE.PointsMaterial({
-    size:0.62,map:rainTex,transparent:true,opacity:0,depthWrite:false,
-    color:0xcfe4f4,sizeAttenuation:true}));
-  WX.rainPts.frustumCulled=false;WX.rainPts.renderOrder=30;WX.rainPts.visible=false;
-  scene.add(WX.rainPts);
-  /* 地面雨花 */
-  var splashTex=canvasTex(64,64,function(g){
-    g.strokeStyle="rgba(220,238,250,0.9)";g.lineWidth=4;
-    g.beginPath();g.ellipse(32,32,24,10,0,0,6.29);g.stroke();
-    g.strokeStyle="rgba(220,238,250,0.45)";g.lineWidth=3;
-    g.beginPath();g.ellipse(32,32,13,5,0,0,6.29);g.stroke();
-  });
-  var SN=280,splashPos=new Float32Array(SN*3);
-  for(var si=0;si<SN;si++){
-    splashPos[si*3]=-15+Math.random()*30;
-    splashPos[si*3+1]=0.07;
-    splashPos[si*3+2]=-5+Math.random()*31;
-  }
-  var splashGeo=new THREE.BufferGeometry();
-  splashGeo.setAttribute("position",new THREE.BufferAttribute(splashPos,3));
-  WX.splashPts=new THREE.Points(splashGeo,new THREE.PointsMaterial({
-    size:0.5,map:splashTex,transparent:true,opacity:0,depthWrite:false,
-    color:0xd8ecf8,sizeAttenuation:true}));
-  WX.splashPts.frustumCulled=false;WX.splashPts.renderOrder=3;WX.splashPts.visible=false;
-  scene.add(WX.splashPts);
-  /* 風吹落葉 */
-  var LN=130;
-  WX.leafPos=new Float32Array(LN*3);
-  for(var li=0;li<LN;li++){
-    WX.leafPos[li*3]=-18+Math.random()*36;
-    WX.leafPos[li*3+1]=0.2+Math.random()*3.2;
-    WX.leafPos[li*3+2]=-8+Math.random()*32;
-  }
-  var leafGeo=new THREE.BufferGeometry();
-  leafGeo.setAttribute("position",new THREE.BufferAttribute(WX.leafPos,3));
-  WX.leafPts=new THREE.Points(leafGeo,new THREE.PointsMaterial({
-    size:0.14,map:SOFT_TEX,transparent:true,opacity:0,depthWrite:false,
-    color:0x8aa653,sizeAttenuation:true}));
-  WX.leafPts.frustumCulled=false;WX.leafPts.renderOrder=6;WX.leafPts.visible=false;
-  scene.add(WX.leafPts);
-  /* 雲層（陰雨天變厚變灰，慢慢飄） */
-  for(var ci2=0;ci2<11;ci2++){
-    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT_TEX,color:0xffffff,
-      transparent:true,opacity:0,depthWrite:false,fog:false}));
-    var sc=34+Math.random()*30;
-    sp.scale.set(sc,sc*0.34,1);
-    sp.position.set(-90+Math.random()*180,44+Math.random()*20,-70+Math.random()*110);
-    sp.renderOrder=-0.5;
-    scene.add(sp);WX.clouds.push(sp);
-  }
-  /* 地面潮濕＋水窪（雨後慢慢乾） */
-  WX.wetMat=new THREE.MeshBasicMaterial({color:0x2c3e4a,transparent:true,
-    opacity:0,depthWrite:false});
-  var wet=new THREE.Mesh(new THREE.PlaneGeometry(33,33),WX.wetMat); /* 只濕廟埕，不進殿內 */
-  wet.rotation.x=-Math.PI/2;wet.position.set(0,0.035,11.5);wet.renderOrder=1;
-  wet.visible=false;scene.add(wet);WX.wetMesh=wet;
-  for(var pi2=0;pi2<15;pi2++){
-    var pm=new THREE.MeshBasicMaterial({color:0xa8c8dc,transparent:true,
-      opacity:0,depthWrite:false});
-    var pud=new THREE.Mesh(new THREE.CircleGeometry(0.55+Math.random()*0.95,22),pm);
-    pud.rotation.x=-Math.PI/2;
-    pud.scale.set(1,0.55+Math.random()*0.3,1);
-    pud.position.set(-12+Math.random()*24,0.045,-3+Math.random()*27);
-    pud.renderOrder=2;pud.visible=false;scene.add(pud);
-    WX.puddleMats.push({m:pm,mesh:pud,k:0.5+Math.random()*0.5});
-  }
-}
-function ensureWeatherAudio(){
-  if(!AC||!masterGain||WX.rainGain)return;
-  try{
-    function loopNoise(filterType,freq){
-      var src=AC.createBufferSource();
-      src.buffer=noiseBuffer(2.6);src.loop=true;
-      var f=AC.createBiquadFilter();f.type=filterType;f.frequency.value=freq;f.Q.value=0.4;
-      var g=AC.createGain();g.gain.value=0;
-      src.connect(f);f.connect(g);g.connect(masterGain);src.start();
-      return g;
-    }
-    WX.rainGain=loopNoise("bandpass",950);  /* 雨聲沙沙 */
-    WX.windGain=loopNoise("lowpass",330);   /* 風聲呼呼 */
-  }catch(e){}
-}
-function thunderSound(){
-  if(!AC||!masterGain)return;
-  try{
-    var t=AC.currentTime+0.7+Math.random()*0.9; /* 先閃電、後聽到遠遠的雷聲 */
-    var src=AC.createBufferSource();src.buffer=noiseBuffer(2.6);
-    var f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=130;f.Q.value=0.3;
-    var g=AC.createGain();
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.16,t+0.18);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+2.1);
-    src.connect(f);f.connect(g);g.connect(masterGain);
-    src.start(t);src.stop(t+2.3);
-  }catch(e){}
-}
-function wxOutdoor(pos){
-  if(pos.z<-5.2)return false; /* 殿內 */
-  if(Math.hypot(pos.x-PAVILION.x,pos.z-PAVILION.z)<3.1)return false; /* 涼亭下 */
-  if(pos.x>6.2&&pos.z>11.5)return false; /* 陣頭休息棚下 */
-  if(pos.x>6.6&&pos.z>-2.2&&pos.z<0.6)return false; /* 金香部簷下 */
-  return true;
-}
-var WX_UMB_COLS=[0xc22e2e,0x2e5e8c,0x2e7d74,0xe8a13a,0x7a4a9e,0xd94f6a,0x3a6b4f,0x2b3a55];
-function ensureWxProps(owner,hu){
-  if(owner.wxProps&&owner.wxProps.humanRef===hu)return owner.wxProps;
-  var h=hu.cfg.h,headR=h*0.066,cy=headR*0.98;
-  var seed=Math.abs(Math.sin(h*37.7+(hu.walkPhase||0)*13.1));
-  /* 雨傘：傘面、傘骨尖、傘柄，開傘收傘有動畫 */
-  var umb=new THREE.Group();
-  var col=WX_UMB_COLS[Math.floor(seed*WX_UMB_COLS.length)%WX_UMB_COLS.length];
-  var canopy=new THREE.Mesh(new THREE.ConeGeometry(0.68,0.26,12,1,true),
-    new THREE.MeshStandardMaterial({color:col,roughness:0.65,side:THREE.DoubleSide}));
-  canopy.position.set(0.14,h+0.44,0.02);canopy.castShadow=true;umb.add(canopy);
-  var tip=cyl(0.012,0.012,0.16,0x555555,0.14,h+0.62,0.02,umb,6,0.5,0.6);
-  tip.castShadow=false;
-  var pole=cyl(0.014,0.014,0.92,0x3a3a3a,0.26,h-0.02,0.02,umb,8,0.45,0.6);
-  pole.rotation.z=0.14;pole.castShadow=false;
-  var hook=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.013,8,16,Math.PI),
-    mat(0x3a3a3a,0.5,0.5));
-  hook.position.set(0.325,h-0.48,0.02);hook.rotation.z=Math.PI;umb.add(hook);
-  umb.visible=false;hu.g.add(umb);
-  /* 遮陽帽（晴天炎熱時戴） */
-  var hat=new THREE.Group();
-  var hatCol=[0xe6cf9a,0xf2d8e0,0xcfe0ee,0xf6ead2][Math.floor(seed*4)%4];
-  var brim=cyl(headR*1.95,headR*2.05,headR*0.14,hatCol,0,cy+headR*0.78,0,hat,22,0.9);
-  brim.castShadow=true;
-  var crown=ell(headR*0.98,headR*0.66,headR*1.02,texMat(hatCol,"fabric",0.9),
-    0,cy+headR*0.92,-headR*0.05,hat);
-  crown.castShadow=true;
-  var band2=cyl(headR*1.0,headR*1.02,headR*0.3,0xc22e2e,0,cy+headR*0.72,0,hat,22,0.85);
-  band2.castShadow=false;
-  hat.visible=false;hu.headG.add(hat);
-  /* 扇子（炎熱時搧風） */
-  var fan=new THREE.Group();
-  var fanMesh=new THREE.Mesh(new THREE.CircleGeometry(0.17,14,-0.65,1.3),
-    new THREE.MeshStandardMaterial({color:0xf6ead2,roughness:0.85,side:THREE.DoubleSide}));
-  fanMesh.position.y=-0.1;fan.add(fanMesh);
-  var fanEdge=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.008,6,20,1.3),
-    mat(0xc22e2e,0.7));
-  fanEdge.position.y=-0.1;fanEdge.rotation.z=-0.65;fan.add(fanEdge);
-  fan.position.set(0,-0.08,0.03);fan.rotation.x=-0.5;
-  fan.visible=false;hu.armR.hand.add(fan);
-  owner.wxProps={humanRef:hu,umb:umb,canopy:canopy,hat:hat,fan:fan,
-    umbK:0,hasUmb:seed<0.72,hasHat:seed>0.3&&seed<0.82,hasFan:seed<0.62,
-    gesture:null,gestureT:0,nextGesture:2+seed*7,phase:seed*6.28};
-  return owner.wxProps;
-}
-function wxGestureArm(hu,kind,k,t,phase){
-  /* 天氣小動作：k 為 0→1→0 的包絡，動作自然不誇張 */
-  var shR=hu.armR.sh,elR=hu.armR.el,shL=hu.armL.sh,elL=hu.armL.el;
-  if(kind==="wipeSweat"){ /* 擦汗 */
-    shR.rotation.x+=(-1.95-shR.rotation.x)*k;
-    shR.rotation.z+=(-0.15-shR.rotation.z)*k;
-    elR.rotation.x+=(-2.25+Math.sin(t*9+phase)*0.14-elR.rotation.x)*k;
-  }else if(kind==="holdHat"){ /* 扶帽子／扶頭髮 */
-    shR.rotation.x+=(-2.15-shR.rotation.x)*k;
-    shR.rotation.z+=(-0.35-shR.rotation.z)*k;
-    elR.rotation.x+=(-0.85-elR.rotation.x)*k;
-  }else if(kind==="coverHead"){ /* 沒帶傘，用手遮雨 */
-    shR.rotation.x+=(-2.5-shR.rotation.x)*k;
-    shR.rotation.z+=(-0.55-shR.rotation.z)*k;
-    elR.rotation.x+=(-1.15-elR.rotation.x)*k;
-  }else if(kind==="rubArms"){ /* 陰涼搓手臂 */
-    var rub=Math.sin(t*10+phase)*0.16;
-    shL.rotation.x+=(-0.62+rub-shL.rotation.x)*k;
-    shL.rotation.z+=(0.55-shL.rotation.z)*k;
-    elL.rotation.x+=(-1.75-elL.rotation.x)*k;
-    shR.rotation.x+=(-0.62-rub-shR.rotation.x)*k;
-    shR.rotation.z+=(-0.55-shR.rotation.z)*k;
-    elR.rotation.x+=(-1.75-elR.rotation.x)*k;
-  }else if(kind==="lookSky"){ /* 抬頭看天 */
-    hu.headG.rotation.x+=(-0.34-hu.headG.rotation.x)*k;
-  }else if(kind==="shakeUmb"){ /* 抖傘上的雨水 */
-    shR.rotation.x+=(-0.85+Math.sin(t*16+phase)*0.12-shR.rotation.x)*k;
-    elR.rotation.x+=(-0.7-elR.rotation.x)*k;
-  }
-}
-function tickWeatherPerson(owner,hu,dt,t,opts){
-  opts=opts||{};
-  if(!hu||!hu.g.visible)return;
-  var pr=ensureWxProps(owner,hu);
-  var pos=hu.g.position,outdoor=wxOutdoor(pos);
-  var pose=hu.pose||"idle";
-  var kneeling=pose.indexOf("kneel")===0;
-  var handsBusy=opts.handsBusy||kneeling||pose==="pushStroller"||pose==="pushStrollerBow";
-  var staffLike=opts.staffLike;
-  /* 雨傘：室外下雨撐傘，進殿／進涼亭收傘 */
-  var wantUmb=WX.cur.rain>0.22&&outdoor&&pr.hasUmb&&!staffLike&&!kneeling&&!opts.noUmb;
-  pr.umbK+=((wantUmb?1:0)-pr.umbK)*Math.min(1,dt*3.2);
-  if(pr.umbK>0.03){
-    pr.umb.visible=true;
-    var kk=pr.umbK*pr.umbK*(3-2*pr.umbK);
-    pr.canopy.scale.set(Math.max(0.1,kk),1,Math.max(0.1,kk));
-    /* 傘迎風傾斜，走路輕晃，大雨壓低一點 */
-    pr.umb.rotation.z=WX.windX*0.34+Math.sin(t*2.1+pr.phase)*0.025*(hu.walkBlend||0);
-    pr.umb.rotation.x=-WX.windZ*0.3-WX.cur.rain*0.06;
-    pr.umb.position.y=Math.abs(Math.cos(hu.walkPhase||0))*0.03*(hu.walkBlend||0);
-    /* 一手握傘柄（合十拜拜、推車、拿香時不搶手） */
-    if(!handsBusy&&!opts.holding&&pose!=="pray"&&pose!=="bow"&&pose!=="incense"&&
-       pose!=="wave"&&pose.indexOf("sit")!==0){
-      hu.armR.sh.rotation.x+=(-0.5-hu.armR.sh.rotation.x)*kk;
-      hu.armR.sh.rotation.z+=(0.38-hu.armR.sh.rotation.z)*kk;
-      hu.armR.el.rotation.x+=(-1.15-hu.armR.el.rotation.x)*kk;
-    }
-  }else pr.umb.visible=false;
-  /* 遮陽帽：晴天炎熱、白天、室外才戴 */
-  pr.hat.visible=!staffLike&&pr.hasHat&&outdoor&&!wxIsNight()&&
-    (WX.type==="hot"||WX.type==="sunny")&&WX.cur.rain<0.1&&!hu.cfg.hat&&!opts.noHat;
-  /* 扇子：炎熱時搧風 */
-  var wantFan=WX.cur.heat>0.45&&pr.hasFan&&!staffLike&&!handsBusy&&!opts.holding&&
-    pr.umbK<0.2&&pose!=="pray"&&pose!=="bow"&&pose!=="incense"&&pose!=="wave";
-  pr.fan.visible=!!wantFan;
-  if(wantFan){
-    hu.armR.sh.rotation.x+=(-0.95-hu.armR.sh.rotation.x)*0.9;
-    hu.armR.sh.rotation.z+=(-0.22-hu.armR.sh.rotation.z)*0.9;
-    hu.armR.el.rotation.x+=(-1.55+Math.sin(t*7.5+pr.phase)*0.38-hu.armR.el.rotation.x)*0.9;
-  }
-  /* 身體依天氣：風大微傾、雨大低頭快步、裙襬被風吹 */
-  if(outdoor&&WX.cur.wind>0.45&&pose.indexOf("sit")!==0)
-    hu.torsoG.rotation.z+=WX.windX*0.055*(WX.cur.wind-0.4);
-  if(outdoor&&WX.cur.rain>0.3&&!wantUmb)
-    hu.headG.rotation.x+=0.14*WX.cur.rain; /* 沒傘低頭躲雨 */
-  if(hu.skirtGroup&&WX.cur.wind>0.4)
-    hu.skirtGroup.rotation.x+=Math.sin(t*3.4+pr.phase)*0.09*(WX.cur.wind-0.35);
-  /* 隨機天氣小動作 */
-  pr.nextGesture-=dt;
-  if(!pr.gesture&&pr.nextGesture<=0&&!handsBusy&&!opts.holding&&!staffLike){
-    var kinds=[];
-    if(WX.cur.heat>0.45&&!wantFan)kinds.push("wipeSweat","wipeSweat");
-    if(WX.cur.wind>0.55)kinds.push(pr.hat.visible?"holdHat":"holdHat","lookSky");
-    if(WX.cur.rain>0.25&&outdoor&&!pr.hasUmb)kinds.push("coverHead","coverHead");
-    if(WX.cur.rain>0.25&&pr.umbK>0.6&&Math.random()<0.4)kinds.push("shakeUmb");
-    if(WX.cur.cloud>0.55&&WX.cur.heat<0.2&&WX.cur.rain<0.2)kinds.push("rubArms","lookSky");
-    if(kinds.length&&pose!=="pray"&&pose!=="bow"&&pose!=="incense"&&pose!=="wave"){
-      pr.gesture=kinds[(Math.random()*kinds.length)|0];
-      pr.gestureT=0;pr.gestureDur=1.6+Math.random()*1.4;
-    }
-    pr.nextGesture=4+Math.random()*8;
-  }
-  if(pr.gesture){
-    pr.gestureT+=dt;
-    var gp=Math.min(1,pr.gestureT/pr.gestureDur);
-    wxGestureArm(hu,pr.gesture,Math.sin(gp*Math.PI),t,pr.phase);
-    if(gp>=1)pr.gesture=null;
-  }
-  /* 雷聲嚇一跳（輕輕縮一下，不誇張） */
-  if(WX.flash>0.55&&outdoor&&Math.sin(pr.phase*7)>0.2)
-    hu.torsoG.rotation.x+=WX.flash*0.05;
-}
-function tickWeather(dt,t){
-  if(!scene)return;
-  buildWeather();
-  /* 天氣參數平滑過渡，不突然跳變 */
-  var target=WX_PARAMS[WX.type],c=WX.cur;
-  var k=1-Math.exp(-dt/4.5);
-  ["rain","wind","cloud","heat","sun","fogN","fogF"].forEach(function(key){
-    c[key]+=(target[key]-c[key])*k;
-  });
-  WX.timer-=dt;
-  if(WX.timer<=0&&!WX.manual)setWeather(pickNextWeather(),true); /* 分享版隨機變更天氣 */
-  /* 風向慢慢轉、陣風忽強忽弱 */
-  WX.windDir+=dt*0.02*Math.sin(t*0.05);
-  WX.gust=0.72+0.28*Math.sin(t*0.9)+0.18*Math.sin(t*2.7+1.3);
-  var windAmt=c.wind*Math.max(0.35,WX.gust);
-  WX.windX=Math.sin(WX.windDir)*windAmt;
-  WX.windZ=Math.cos(WX.windDir)*windAmt*0.6;
-  /* 雷陣雨：偶爾閃電＋遠雷 */
-  WX.flash=Math.max(0,WX.flash-dt*3.2);
-  if(WX.type==="storm"&&c.rain>0.7){
-    WX.thunderT-=dt;
-    if(WX.thunderT<=0){
-      WX.thunderT=16+Math.random()*20;
-      WX.flash=0.85;thunderSound();
-      setTimeout(function(){WX.flash=Math.max(WX.flash,0.5);},140);
-    }
-  }
-  applyWeatherLight();
-  /* 雨絲落下（隨風斜飄） */
-  if(WX.rainPts){
-    var playerInside=player&&player.human.g.position.z<-5.2;
-    var showRain=c.rain>0.04&&!playerInside; /* 進殿躲雨，殿內不下雨 */
-    WX.rainPts.visible=showRain;
-    if(showRain){
-      WX.rainPts.material.opacity=Math.min(0.75,c.rain*0.85);
-      var drawN=isSmooth()?800:1500;
-      WX.rainPts.geometry.setDrawRange(0,Math.floor(drawN*Math.min(1,c.rain+0.25)));
-      var fall=(13+c.rain*9)*dt;
-      for(var i=0;i<drawN;i++){
-        var y=WX.rainPos[i*3+1]-fall*WX.rainSeed[i];
-        var x=WX.rainPos[i*3]+WX.windX*dt*4.2;
-        var z=WX.rainPos[i*3+2]+WX.windZ*dt*4.2;
-        if(y<0){y=20+Math.random()*5;x=-23+Math.random()*46;z=-15+Math.random()*44;}
-        if(x>24)x=-23;if(x<-24)x=23;if(z>30)z=-15;if(z<-16)z=29;
-        WX.rainPos[i*3]=x;WX.rainPos[i*3+1]=y;WX.rainPos[i*3+2]=z;
-      }
-      WX.rainPts.geometry.attributes.position.needsUpdate=true;
-    }
-  }
-  /* 地面雨花 */
-  if(WX.splashPts){
-    WX.splashPts.visible=c.rain>0.12;
-    if(WX.splashPts.visible){
-      WX.splashPts.material.opacity=c.rain*0.5;
-      WX.splashPts.material.size=0.42+Math.sin(t*9)*0.1;
-      WX.splashT-=dt;
-      if(WX.splashT<=0){
-        WX.splashT=0.32;
-        var sp2=WX.splashPts.geometry.attributes.position;
-        for(var si2=0;si2<sp2.count;si2+=2)
-          sp2.setXYZ(si2,-15+Math.random()*30,0.07,-5+Math.random()*31);
-        sp2.needsUpdate=true;
-      }
-    }
-  }
-  /* 風吹落葉 */
-  if(WX.leafPts){
-    WX.leafPts.visible=c.wind>0.32&&!(player&&player.human.g.position.z<-5.2);
-    if(WX.leafPts.visible){
-      WX.leafPts.material.opacity=(c.wind-0.3)*0.85;
-      for(var li2=0;li2<130;li2++){
-        var lx=WX.leafPos[li2*3]+(WX.windX*5.5+Math.sin(t*3+li2)*0.7)*dt;
-        var ly=WX.leafPos[li2*3+1]+Math.sin(t*4.2+li2*1.7)*dt*1.1;
-        var lz=WX.leafPos[li2*3+2]+(WX.windZ*5.5+Math.cos(t*2.6+li2)*0.7)*dt;
-        if(lx>20)lx=-19;if(lx<-20)lx=19;if(lz>26)lz=-9;if(lz<-10)lz=25;
-        ly=Math.max(0.15,Math.min(4.2,ly));
-        WX.leafPos[li2*3]=lx;WX.leafPos[li2*3+1]=ly;WX.leafPos[li2*3+2]=lz;
-      }
-      WX.leafPts.geometry.attributes.position.needsUpdate=true;
-    }
-  }
-  /* 雲層飄移、陰雨變灰 */
-  WX.clouds.forEach(function(sp,idx){
-    sp.position.x+=(0.35+WX.windX*3.2)*dt;
-    sp.position.z+=WX.windZ*1.6*dt;
-    if(sp.position.x>105)sp.position.x=-105;
-    if(sp.position.x<-105)sp.position.x=105;
-    if(sp.position.z>60)sp.position.z=-80;
-    if(sp.position.z<-90)sp.position.z=50;
-    var baseOp=0.05+c.cloud*0.5;
-    sp.material.opacity=baseOp*(0.75+0.25*Math.sin(idx*2.3));
-    var grey=1-c.cloud*0.42;
-    sp.material.color.setRGB(grey,grey*1.01,Math.min(1,grey*1.05));
-  });
-  /* 地面潮濕與水窪（下雨變濕，雨停慢慢乾） */
-  WX.wet=(WX.wet||0)+((c.rain>0.15?Math.min(1,c.rain*1.5):0)-(WX.wet||0))*
-    Math.min(1,dt*(c.rain>0.15?0.25:0.03));
-  if(WX.wetMesh){
-    WX.wetMesh.visible=WX.wet>0.02;
-    WX.wetMat.opacity=WX.wet*0.26;
-    WX.puddleMats.forEach(function(p){
-      p.mesh.visible=WX.wet>0.08;
-      p.m.opacity=WX.wet*0.42*p.k;
-    });
-  }
-  /* 樹冠隨風輕搖 */
-  if(c.wind>0.18)treeGroups.forEach(function(tr){
-    tr.g.rotation.z=Math.sin(t*0.95+tr.ph)*0.012*windAmt*2.2;
-    tr.g.rotation.x=Math.cos(t*0.8+tr.ph)*0.009*windAmt*2.2;
-  });
-  /* 雨聲風聲音量 */
-  WX.audioT-=dt;
-  if(WX.audioT<=0){
-    WX.audioT=0.45;
-    ensureWeatherAudio();
-    if(AC&&WX.rainGain){
-      var vol=musicOn?1:0.35;
-      WX.rainGain.gain.setTargetAtTime(c.rain*0.05*vol,AC.currentTime,0.4);
-      WX.windGain.gain.setTargetAtTime(Math.max(0,c.wind-0.18)*0.045*windAmt*vol,
-        AC.currentTime,0.4);
-    }
-  }
-  /* 香客與主角依天氣動作 */
-  npcs.forEach(function(npc){
-    var staffLike=!!(npc.isStaff||npc.isMiaogong||npc.isShoujingPo||
-      npc.isReception||npc.isHelper||npc.isLadder||npc.isJiaoStaff||
-      npc.isVisitorTianStaff||npc.welcome||npc.isCushion);
-    tickWeatherPerson(npc,npc.human,dt,t,{
-      staffLike:staffLike,
-      holding:!!(npc.incenseProp&&npc.incenseProp.visible)||!!npc.lanternHold,
-      noUmb:npc.kind==="cane"||npc.kind==="crutch",
-      noHat:npc.kind==="cane"||npc.kind==="crutch"
-    });
-  });
-  if(player)tickWeatherPerson(player,player.human,dt,t,{
-    holding:!!G.heldKind||!!G.busy&&!!G.heldKind,
-    noHat:true /* 主角不換裝，只撐傘 */
-  });
-  /* 進香團隨香信徒下雨也撐傘 */
-  [typeof parade!=="undefined"?parade:null,typeof parade2!=="undefined"?parade2:null]
-  .forEach(function(P){
-    if(!P||!P.active||!P.members)return;
-    P.members.forEach(function(m){
-      if(m.role!=="devotee"&&m.role!=="jitong")return;
-      tickWeatherPerson(m,m.human,dt,t,{holding:true,noHat:true});
-    });
-  });
-}
-
 function updateCamera(dt){
   if(viewing){
     /* 欣賞廟宇外觀：低角度仰望、緩緩環繞推近，3D 立體莊嚴；拖曳可自己環顧 */
@@ -19018,7 +18330,7 @@ function updateDayNight(dt){
   var ang=(gameHour-6)/12*Math.PI;
   var dayX=Math.cos(ang)*30,dayY=Math.max(3.5,Math.sin(ang)*30);
   sunLight.position.set(dayX+( -18-dayX)*night,dayY+(27-dayY)*night,16+(-9-16)*night);
-  if(hemiLight)hemiLight.intensity=L(a.hemi,b.hemi);
+  if(hemiLight)hemiLight.intensity=L(a.hemi,b.hemi)*(isSmooth()?1.18:1); /* 流暢模式關環境反射，環境光補一點亮度 */
   if(fillLight)fillLight.intensity=L(a.fill,b.fill);
   LC(scene.background,a.bg,b.bg);
   if(scene.fog)LC(scene.fog.color,a.fog,b.fog);
@@ -19045,7 +18357,7 @@ function updateDayNight(dt){
   outdoorLampMats.forEach(function(o){o.m.emissiveIntensity=o.day+(o.night-o.day)*duskK;});
   outdoorGlows.forEach(function(o){o.s.material.opacity=o.max*duskK;o.s.visible=duskK>0.02;});
   outdoorPools.forEach(function(o){o.m.material.opacity=o.max*duskK;o.m.visible=duskK>0.02;});
-  facadeSpots.forEach(function(sp){sp.intensity=52*duskK;sp.visible=duskK>0.02;}); /* 投射燈柔和打亮牌匾，不洗白牆面 */
+  facadeSpots.forEach(function(sp){sp.intensity=52*duskK;sp.visible=!isSmooth()&&duskK>0.02;}); /* 流暢模式靠光暈貼圖假裝投射燈，少兩盞聚光燈 */ /* 投射燈柔和打亮牌匾，不洗白牆面 */
   /* 燈籠夜晚更亮 */
   if(!lanternMats){
     lanternMats=[];
@@ -19062,15 +18374,6 @@ function updateDayNight(dt){
   });
   if(lampTower&&lampTower.userData.glow)
     lampTower.userData.glow.material.opacity=0.1+0.21*lamp;
-  WX.base={sun:sunLight.intensity,hemi:hemiLight?hemiLight.intensity:0.6,
-    fill:fillLight?fillLight.intensity:0.2,bg:scene.background.getHex(),
-    fog:scene.fog?scene.fog.color.getHex():0xcfe0ea,
-    sky:skyMat?skyMat.color.getHex():0xffffff,
-    expo:renderer?renderer.toneMappingExposure:1.08,
-    star:starMat?starMat.opacity:0,
-    sunOp:sunMesh?sunMesh.material.opacity:0,
-    moonOp:moonMesh?moonMesh.material.opacity:0,night:night,lamp:lamp};
-  applyWeatherLight();
 }
 
 var _fxVec=null,fxTick=0,smokeReduced=false;
@@ -19087,9 +18390,9 @@ function updateEffects(dt,t){
       var ang=sys.seed[i]*6.28+t*0.7;
       var rad=0.05+life*0.42;
       pos.setXYZ(i,
-        sys.base.x+Math.cos(ang)*rad*0.5+life*life*(0.45+WX.windX*1.7)+Math.sin(t*0.9+sys.seed[i]*21)*0.09*life, /* 起風時爐煙被風吹斜 */
+        sys.base.x+Math.cos(ang)*rad*0.5+life*life*0.5+Math.sin(t*0.9+sys.seed[i]*21)*0.09*life, /* 爐煙自然飄移 */
         sys.base.y+life*3.4*sys.rise,
-        sys.base.z+Math.sin(ang)*rad*0.55+life*life*WX.windZ*1.7+Math.cos(t*0.7+sys.seed[i]*17)*0.07*life); /* 煙隨氣流與風自然飄移捲動 */
+        sys.base.z+Math.sin(ang)*rad*0.55+Math.cos(t*0.7+sys.seed[i]*17)*0.07*life); /* 煙隨氣流自然捲動 */
     }
     pos.needsUpdate=true;
     sys.pts.material.opacity=(sys.baseOpacity||0.4)*sys.intensity;
@@ -19176,7 +18479,7 @@ function updateEffects(dt,t){
   }
   } /* poolNear */
   if(!isSmooth()||fxTick%2===0)lanterns.forEach(function(l,i){
-    if(l.isGroup)l.rotation.z=Math.sin(t*1.3+(l.userData.ph||i))*(0.06+WX.cur.wind*0.16); /* 起風燈籠搖得更明顯 */
+    if(l.isGroup)l.rotation.z=Math.sin(t*1.3+(l.userData.ph||i))*0.07; /* 燈籠輕輕搖晃 */
     else if(l.material&&l.material.color){
       if(l.userData.baseScaleY==null)l.userData.baseScaleY=l.scale.y;
       l.scale.y=l.userData.baseScaleY*(1.25+Math.sin(t*11+i*2.3)*0.3);
@@ -19187,7 +18490,7 @@ function updateEffects(dt,t){
   if(restFan3)restFan3.rotation.z=t*22;
   if(restFan4)restFan4.rotation.y=t*7.5; /* 第二區吊扇慢慢轉 */
   if(!isSmooth()||fxTick%2===1)wishTags.forEach(function(tag){
-    tag.rotation.z=Math.sin(t*1.6+tag.userData.ph)*(0.14+WX.cur.wind*0.3); /* 起風祈願牌跟著晃 */
+    tag.rotation.z=Math.sin(t*1.6+tag.userData.ph)*0.16; /* 祈願牌輕輕晃 */
     tag.rotation.x=Math.cos(t*1.3+tag.userData.ph)*0.08;
   });
   if(bellPivot&&!G.bellSwinging)bellPivot.rotation.z=Math.sin(t*0.9)*0.012;
@@ -19199,7 +18502,7 @@ function updateEffects(dt,t){
   });
 }
 var frameCount=0,pendingDt=0,lastRenderAt=0,shadowEvery=999;
-var npcEvery=3,fxEvery=4,paradeEvery=3,dnEvery=12,paradeAcc=0;
+var npcEvery=3,fxEvery=4,paradeEvery=3,dnEvery=12,paradeAcc=0,renderCapMs=0;
 var frameMsAvg=16,qualityStep=0,qualityFrames=0;
 var npcAcc=0,fxAcc=0,dnAcc=0; /* 背景系統錯格更新的累積時間 */
 /* 畫質切換：流暢＝同時香客約減半、進香團只來一團且不帶隨香信徒、只隨行一種陣頭、
@@ -19213,7 +18516,9 @@ function applyQualityMode(mode,announce){
   fxEvery=smooth?4:(IS_MOBILE?2:1);
   paradeEvery=smooth?3:(IS_MOBILE?2:1);
   dnEvery=smooth?12:4;
+  renderCapMs=0;
   shadowEvery=smooth?999:2;
+  if(scene&&ENV_TEX)scene.environment=smooth?null:ENV_TEX; /* 流暢關環境反射、精緻開回來 */
   var btn=document.getElementById("btnQuality");
   if(btn){
     btn.textContent=smooth?"畫質・流暢":"畫質・精緻";
@@ -19234,14 +18539,16 @@ function applyQualityMode(mode,announce){
   }
   if(sunLight){
     sunLight.castShadow=!smooth;
-    var ms=IS_MOBILE?1024:2048;
+    var ms=IS_MOBILE?1024:1536;
     if(sunLight.shadow.mapSize.x!==ms){
       sunLight.shadow.mapSize.set(ms,ms);
       if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
     }
   }
   if(fillLight)fillLight.visible=true; /* 補光夜晚照亮設施，流暢模式也保留 */
-  if(deityFillRef)deityFillRef.visible=!smooth; /* 流暢模式神龕靠神案燈＋殿內燈，少一盞點光源快很多 */
+  if(deityFillRef)deityFillRef.visible=!smooth; /* 流暢模式神龕靠神案燈，少一盞點光源快很多 */
+  if(hallLightRef)hallLightRef.visible=!smooth; /* 流暢殿內靠神案燈＋媽祖慈面燈，少一盞點光源 */
+  if(deitySpotRef)deitySpotRef.visible=!smooth; /* 流暢少一盞聚光燈，慈面燈還在，五官一樣清楚 */
   /* 香客：保留無障礙、哭泣與陪伴家人、上班族、護理師、老奶奶、拿香信徒與必要廟務；
      其餘陪拜、休息與非必要人員在流暢模式先休息，精緻模式全回來 */
   var sitterKept=0;
@@ -19292,6 +18599,125 @@ function applyQualityMode(mode,announce){
     "流暢畫質：人數、陰影與煙霧精簡，走路轉鏡頭優先順暢。":
     "精緻畫質：香客、進香團、陰影與解析度全部加回來。",3400);
 }
+/* 靜態場景凍結：廟宇、地面、供桌、神像等不會動的幾千個零件，
+   建好後就不再每格重算位置矩陣，電腦與手機都省下一大筆 CPU；
+   人物、進香團、火焰、儀式道具等會動的全部排除，照常更新。 */
+var _staticFrozen=false;
+function freezeStaticScene(){
+  if(_staticFrozen||!scene)return;_staticFrozen=true;
+  var dyn=new Set();
+  function mark(root){
+    if(!root||typeof root.traverse!=="function")return;
+    root.traverse(function(o){dyn.add(o);});
+  }
+  function markHuman(owner){if(owner&&owner.human)mark(owner.human.g);}
+  markHuman(player);markHuman(helperNPC);markHuman(ladderNPC);
+  markHuman(miaogongNPC);markHuman(shoujingNPC);markHuman(jiaoStaffNPC);
+  npcs.forEach(markHuman);
+  [typeof parade!=="undefined"?parade:null,typeof parade2!=="undefined"?parade2:null]
+    .forEach(function(P){if(P){mark(P.root);mark(P.petals);}});
+  mark(lampTower);mark(bellPivot);mark(fadeGroup);mark(birthdayDecor);
+  mark(restFan);mark(restFan2);mark(restFan3);mark(restFan4);
+  mark(tiangongIncense);mark(mazuIncense);mark(offeringGroup);mark(goldPaperMesh);
+  mark(tiangongTian);mark(mazuTian);mark(tiangongDragon);mark(mazuGongxiang);
+  mark(qianCabinetPaper);if(typeof welcomeMortars!=="undefined")mark(welcomeMortars);
+  seatProxies.forEach(mark); /* 可點座位保持獨立，點擊偵測不受合併影響 */
+  mark(shuwenOnGoldMesh);mark(ladderGroup);mark(qianTube);mark(heldShuwen);
+  mark(shuwenPaperMesh);mark(templeBell);mark(jinluFlame);mark(jinluBurn);mark(jinluSparks);
+  mark(fountainPts);mark(qianCabinetHighlight);mark(sunLight);
+  qianTubes.forEach(mark);jiaoMeshes.forEach(mark);drumSticks.forEach(mark);
+  jiaoRackPairs.forEach(function(pr){if(pr){mark(pr.g);mark(pr.mesh);mark(pr.a);mark(pr.b);}});
+  lanterns.forEach(mark);wishTags.forEach(mark);smallFlames.forEach(mark);
+  treeGroups.forEach(function(tr){mark(tr.g);});
+  poolBells.forEach(function(pb){mark(pb.pivot);});
+  koiFish.forEach(function(k){mark(k.g);});
+  poolTurtles.forEach(function(tu){mark(tu.g);});
+  smokeSystems.forEach(function(sys){mark(sys.pts);});
+  Object.keys(flameGroups).forEach(function(k){mark(flameGroups[k]);});
+  if(typeof incenseWisps!=="undefined")incenseWisps.forEach(function(w){
+    w.sprites.forEach(mark);});
+  outdoorGlows.forEach(function(o){mark(o.s);});
+  outdoorPools.forEach(function(o){mark(o.m);});
+  facadeSpots.forEach(function(sp){mark(sp);mark(sp.target);});
+  scene.updateMatrixWorld(true);
+  /* 靜態合併：同材質的靜態零件（牆、柱、供桌、神像、樹木等幾千個）
+     合成一個網格一次畫完，繪製呼叫從幾千次降到幾百次，
+     電腦與手機的 CPU 都輕鬆很多，畫面長相完全不變。
+     透明、隱藏、會動、被點擊偵測的物件都不合併。 */
+  try{
+    var mergeGroups=new Map(),mergedAway=[];
+    scene.traverse(function(o){
+      if(!o.isMesh||o.children.length||dyn.has(o)||Array.isArray(o.material)||!o.material||o.material.transparent)return; /* 有子物件的不合併，免得子物件被一起移除 */
+      if(o.morphTargetInfluences&&o.morphTargetInfluences.length)return;
+      var g=o.geometry;
+      if(!g||!g.attributes.position||!g.attributes.normal)return;
+      var names=Object.keys(g.attributes);
+      for(var ni=0;ni<names.length;ni++)
+        if(["position","normal","uv"].indexOf(names[ni])<0)return;
+      if(o.matrixWorld.determinant()<0)return; /* 鏡像縮放不合併，避免面翻轉 */
+      var p=o;
+      while(p){if(!p.visible)return;p=p.parent;}
+      /* 依 12 公尺區域分組：鏡頭看不到的區域整組不畫，保留剔除好處 */
+      var cell=Math.floor(o.matrixWorld.elements[12]/12)+","+
+        Math.floor(o.matrixWorld.elements[14]/12);
+      var key=o.material.uuid+"|"+(o.castShadow?1:0)+"|"+(o.receiveShadow?1:0)+
+        "|"+o.renderOrder+"|"+(g.attributes.uv?1:0)+"|"+cell;
+      if(!mergeGroups.has(key))mergeGroups.set(key,{mat:o.material,
+        cast:o.castShadow,recv:o.receiveShadow,order:o.renderOrder,items:[]});
+      mergeGroups.get(key).items.push(o);
+    });
+    mergeGroups.forEach(function(gr){
+      if(gr.items.length<4)return; /* 太少的組不值得合併 */
+      var totalV=0,totalI=0;
+      gr.items.forEach(function(o){
+        var g=o.geometry;
+        totalV+=g.attributes.position.count;
+        totalI+=g.index?g.index.count:g.attributes.position.count;
+      });
+      var hasUv=!!gr.items[0].geometry.attributes.uv;
+      var pos=new Float32Array(totalV*3),nor=new Float32Array(totalV*3);
+      var uv=hasUv?new Float32Array(totalV*2):null;
+      var idx=new Uint32Array(totalI);
+      var vOff=0,iOff=0;
+      var v=new THREE.Vector3(),nm=new THREE.Matrix3();
+      gr.items.forEach(function(o){
+        var g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
+        nm.getNormalMatrix(o.matrixWorld);
+        for(var i=0;i<pa.count;i++){
+          v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);
+          pos[(vOff+i)*3]=v.x;pos[(vOff+i)*3+1]=v.y;pos[(vOff+i)*3+2]=v.z;
+          v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
+          nor[(vOff+i)*3]=v.x;nor[(vOff+i)*3+1]=v.y;nor[(vOff+i)*3+2]=v.z;
+          if(uv&&ua){uv[(vOff+i)*2]=ua.getX(i);uv[(vOff+i)*2+1]=ua.getY(i);}
+        }
+        if(g.index){
+          for(var j=0;j<g.index.count;j++)idx[iOff+j]=vOff+g.index.getX(j);
+          iOff+=g.index.count;
+        }else{
+          for(var j2=0;j2<pa.count;j2++)idx[iOff+j2]=vOff+j2;
+          iOff+=pa.count;
+        }
+        vOff+=pa.count;
+        mergedAway.push(o);
+      });
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+      geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
+      if(uv)geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+      geo.setIndex(new THREE.BufferAttribute(idx,1));
+      geo.computeBoundingSphere();
+      var mesh=new THREE.Mesh(geo,gr.mat);
+      mesh.castShadow=gr.cast;mesh.receiveShadow=gr.recv;mesh.renderOrder=gr.order;
+      mesh.matrixAutoUpdate=false;
+      scene.add(mesh);
+    });
+    mergedAway.forEach(function(o){if(o.parent)o.parent.remove(o);});
+  }catch(e){if(window.console&&console.warn)console.warn("靜態合併略過",e);}
+  scene.traverse(function(o){
+    if(o===scene||dyn.has(o))return;
+    o.updateMatrix();o.matrixAutoUpdate=false;
+  });
+}
 function animate(){
   requestAnimationFrame(animate);
   var rawDt=clock.getDelta();
@@ -19299,7 +18725,7 @@ function animate(){
   /* 還在選信徒時畫面降到約 20fps，選項點按不被 3D 渲染拖住；
      參拜中不鎖幀率，手機跑得動就順暢 60fps，跑不動由自動降畫質接手 */
   var now=performance.now();
-  if(now-lastRenderAt<(!G.started?66:0))return;
+  if(now-lastRenderAt<(!G.started?66:renderCapMs))return; /* 極限降載才鎖幀，穩定不卡比忽快忽慢好 */
   lastRenderAt=now;
   var dt=Math.min(pendingDt,0.2);pendingDt=0;
   frameCount++;
@@ -19320,13 +18746,11 @@ function animate(){
   npcAcc+=dt;fxAcc+=dt;dnAcc+=dt;
   if(frameCount%npcEvery===0){
     try{updateNPCs(npcAcc,t);}catch(e){}npcAcc=0;
-    try{updateChant(npcAcc||dt,t);}catch(e){}
   }
   paradeAcc+=dt;
   if(frameCount%paradeEvery===0){try{updateParade(paradeAcc,t);}catch(e){}paradeAcc=0;}
   try{updateCamera(dt);}catch(e){}
   try{tickCameraFix(dt);}catch(e){} /* 鏡頭被擋住自動校正，不擋住畫面 */
-  try{tickWeather(dt,t);}catch(e){} /* 天氣效果與香客依天氣動作 */
   if(frameCount%fxEvery===1%fxEvery){
     try{updateEffects(fxAcc,t);}catch(e){}
     try{updateFireworks(fxAcc);}catch(e){}fxAcc=0;
@@ -19346,23 +18770,33 @@ function animate(){
      流暢模式先降解析度與更新頻率，最後減人與煙；精緻模式逐步降到關陰影。 */
   var costMs=G.started?Math.max(renderMs,Math.min(rawDt*1000,100)):renderMs;
   if(costMs>0&&costMs<500){
-    frameMsAvg=frameMsAvg*0.85+costMs*0.15;
-    if(++qualityFrames>=30){
+    frameMsAvg=frameMsAvg*0.82+costMs*0.18;
+    if(++qualityFrames>=24){
       qualityFrames=0;
-      if(frameMsAvg>(G.started?20.5:26)){
-        if(isSmooth()&&qualityStep<4){
+      if(frameMsAvg>(G.started?19.5:24)){
+        /* 非常卡就一次降兩級，不讓玩家慢慢等它一級一級降 */
+        var jumps=frameMsAvg>34?2:1;
+        for(var ji=0;ji<jumps;ji++){
+        if(isSmooth()&&qualityStep<6){
           qualityStep++;
-          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.75:0.8));
-          else if(qualityStep===2){npcEvery=4;fxEvery=6;paradeEvery=4;dnEvery=18;}
+          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.68:0.72));
+          else if(qualityStep===2){npcEvery=5;fxEvery=6;paradeEvery=4;dnEvery=18;}
           else if(qualityStep===3){
-            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.65:0.68));
+            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.58:0.62));
             npcs.forEach(function(n){
-              if(n.roaming&&["nurse","suit"].indexOf(n.kind)>=0||n.name==="老奶奶"){
+              if((n.roaming&&["nurse","suit"].indexOf(n.kind)>=0)||n.name==="老奶奶"){
                 n.qualityHidden=true;n.human.g.visible=false;
               }
             });
           }
-          else if(qualityStep===4)smokeReduced=true;
+          else if(qualityStep===4){
+            smokeReduced=true;
+            npcs.forEach(function(n){
+              if(n.roaming&&n.extraVisitor){n.qualityHidden=true;n.human.g.visible=false;}
+            });
+          }
+          else if(qualityStep===5)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),0.52));
+          else if(qualityStep===6)renderCapMs=25; /* 最後手段：穩定約 30~40fps，不再忽快忽慢 */
           lastViewW=0;lastViewH=0;onResize();
         }else if(!isSmooth()&&qualityStep<6){
           qualityStep++;
@@ -19383,6 +18817,7 @@ function animate(){
           else if(qualityStep===5)renderer.setPixelRatio(1.0);
           else if(qualityStep===6&&sunLight)sunLight.castShadow=false;
           lastViewW=0;lastViewH=0;onResize();
+        }
         }
       }
       frameMsAvg=16;
@@ -22893,7 +22328,6 @@ function tickAmbientSkyLanterns(dt){
   if(typeof scene==="undefined"||!scene||typeof npcs==="undefined"||!npcs.length)return;
   ambientLanternTimer-=dt;
   if(ambientLanternTimer>0)return;
-  if(WX.cur.rain>0.2||WX.cur.wind>0.75){ambientLanternTimer=6;return;} /* 下雨起風先不放天燈 */
   ambientLanternTimer=14+Math.random()*8; /* 間隔 14~22 秒，圍到中間齊放一波 */
   if(document.hidden)return;
   var words=["平安","健康","福","順遂","吉祥","安康","喜樂","如意","出入平安","家宅和樂","心想事成","闔家平安"];
@@ -23804,19 +23238,8 @@ function openCreatorPanel(){
     "<p class='sub'>人次不公開顯示，只有連點左下角 DYS 記號五下才看得到。"+
     "創作者模式目前"+(creatorMode?"開啟中，自己玩不計數":"關閉，名字填鄧小倢也不計數")+"。"+
     "這一版先記本次開啟的人數。</p>"+
-    "<p>天氣效果（分享版畫面不顯示標籤、平常隨機變更）：目前<b>"+WX_LABEL[WX.type]+
-    (WX.manual?"（後台固定）":"（隨機變更中）")+"</b>，點下面按鍵更換。</p>"+
-    '<div class="mBtns">'+
-    ["sunny","hot","cloudy","wind","rain","storm"].map(function(w){
-      return '<button class="mBtn third'+(WX.type===w?" primary":"")+'" id="mWx_'+w+'">'+WX_LABEL[w]+"</button>";
-    }).join("")+
-    '<button class="mBtn" id="mWxRandom">隨機天氣</button></div>'+
     '<div class="mBtns"><button class="mBtn" id="mCreatorMode">'+(creatorMode?"關閉創作者模式":"開啟創作者模式（自己不算）")+"</button>"+
     '<button class="mBtn primary" id="mCreatorBack">返回</button></div>');
-  ["sunny","hot","cloudy","wind","rain","storm"].forEach(function(w){
-    $("mWx_"+w).onclick=function(){setWeather(w,false,true);openCreatorPanel();};
-  });
-  $("mWxRandom").onclick=function(){WX.manual=false;WX.timer=5;openCreatorPanel();};
   $("mCreatorMode").onclick=function(){creatorMode=!creatorMode;openCreatorPanel();};
   $("mCreatorBack").onclick=function(){
     $("modalWrap").style.zIndex="";
@@ -23986,7 +23409,7 @@ function setupUI(){
     }
     else if((lunarDay===1||lunarDay===15)&&!G.bellDrumPlayed){
       G.bellDrumPlayed=true;
-      setTimeout(function(){playBellDrum(true);startChanting();},1600);
+      setTimeout(function(){playBellDrum(true);},1600);
       setTimeout(function(){toast("今天"+festivalInfo().label+"，香客特別多，廟裡好熱鬧。",5200);},7200);
     }
     else if(festivalInfo().level>=3&&!G.bellDrumPlayed){
@@ -24029,9 +23452,11 @@ function init(){
     function(){createPlayer(G.charCfg);},
     function(){applyQualityMode(QUALITY_MODE,false);},
     createNPCs,createParade,
-    function(){applyQualityMode(QUALITY_MODE,false);} /* 香客進場後依畫質模式調整人數 */
+    function(){applyQualityMode(QUALITY_MODE,false);}, /* 香客進場後依畫質模式調整人數 */
+    function(){freezeStaticScene();} /* 全部建好，靜態廟宇凍結不再每格重算，畫面流暢 */
   ];
-  var readyAt=9; /* 前 9 步完成（廟＋主角）就先開放開始 */
+  var readyAt=steps.length; /* 全部建好、靜態合併完成才開始畫面迴圈：
+     建置期間不邊建邊畫搶主執行緒，準備畫面不卡，進廟第一格就順暢 */
   var i=0,ready=false;
   function openStart(){
     if(ready)return;ready=true;
@@ -24057,8 +23482,7 @@ function init(){
     catch(e){if(window.console&&console.warn)console.warn("場景步驟略過",i,e);}
     i++;
     if(i===readyAt)openStart();
-    /* 背景補香客／進香團時多讓一點時間給畫面與點按 */
-    setTimeout(next,ready?60:16);
+    setTimeout(next,16); /* 每段之間讓出主執行緒，準備畫面點按不卡 */
   }
   setTimeout(next,30);
   }
