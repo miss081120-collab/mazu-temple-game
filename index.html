@@ -208,7 +208,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.33</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.34</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -237,7 +237,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.33</div>
+    <div id="verTag">新版 v7.34</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -5395,7 +5395,7 @@ function initAudio(){
 }
 /* 任何點按／按鍵／回前景都把音訊喚醒，音樂音效不會無聲消失 */
 ["pointerdown","pointerup","click","touchstart","touchend","keydown"].forEach(function(ev){
-  document.addEventListener(ev,function(){initAudio();ensureAudio(true);unlockSpeech();flushPendingStepSpeech();},{passive:true,capture:true});
+  document.addEventListener(ev,function(){initAudio();ensureAudio(true);unlockSpeech();},{passive:true,capture:true});
 });
 document.addEventListener("visibilitychange",function(){if(!document.hidden){initAudio();ensureAudio(true);}});
 window.addEventListener("pageshow",function(){initAudio();});
@@ -17606,6 +17606,11 @@ function startParade(forceShow,P){
       "跳舞團帶來原創嗨歌《媽祖保庇・熱鬧進香》，跟著節拍一起嗨！":"")+
     "神轎"+(P.hasGenerals?"與神將":"")+"隨團進廟，鞭炮齊鳴、鐘鼓鑼聲，熱鬧迎媽祖。周圍香客圍過來看熱鬧，心情都高興起來！休息時停放在陣頭・進香團休息區。",4600);
   staffWelcomeParade(temple,P); /* 工作人員到廟外入口迎接進香團 */
+  /* 工作人員廣播：進香團來訪，請香客讓出通道迎駕（鞭炮聲稍歇再播，聽得清楚） */
+  setTimeout(function(){
+    staffBroadcast("各位香客請注意，"+(P.isSecond?"第二團，":"")+temple.name+
+      "進香團蒞臨本廟，請大家讓出通道，一起迎接媽祖娘娘聖駕。");
+  },1400);
   if(typeof assignParadeWatchers==="function")assignParadeWatchers(P); /* 周圍香客看熱鬧 */
   /* 進香團到廟口：鞭炮劈哩啪啦迎駕，鐘鼓齊鳴 */
   sfxFirecrackers(3.0);
@@ -18134,16 +18139,24 @@ function updateParade(dt,t){
     });
   }
 }
-/* 香客對話說話＋步驟提示說話（v7.33 修復說話消失）：
-   v7.31 用無聲空白句解鎖語音引擎，部分手機那句會卡在佇列裡
-   永遠唸不完，後面香客／步驟的話全排在它後面出不來。
-   改法：不再送無聲句；點香客的說話本身就在點按手勢裡，
-   順便把引擎喚醒。每一句都掛看門狗：送出後沒真的開始唸，
-   自動取消重送一次；步驟提示若沒唸出來，下一次點按時補唸，
-   不會整句消失。說話時音樂輕輕退後，說完自動回來；
-   音樂開關只管音樂，不影響說話。裝置沒有中文語音時
-   對話框照常顯示，點香客退回輕鈴聲。 */
-var _talkDuckTimer=null,_speechKind="",_currentUtterance=null,_speakSeq=0,_speechPrimed=false;
+/* 香客對話說話＋步驟提示說話（v7.34 重寫）：
+   v7.34 的問題：每次點按（pointerdown/up、touch、click 共好幾個事件）
+   都觸發「補唸步驟提示」，點香客時補唸把香客的話取消掉，
+   步驟提示又被下一個事件取消，兩邊都沒聲音。
+   v7.34 改法：
+   1. 拿掉點按補唸，說話只由點香客／步驟換提示／進廟歡迎觸發。
+   2. 說話一律在點按手勢裡同步送出（不 setTimeout 延遲送，
+      手機瀏覽器延遲送出會被當成沒授權直接吞掉）。
+   3. 進廟時先唸一句歡迎詞把語音引擎喚醒，之後步驟提示
+      在動畫結束後自動唸也出得來。
+   4. 只取消「真的還在唸」的上一句，取消後同一瞬間送新句；
+      送出後沒開始唸會自動重送，最多兩次，香客的話
+      還是出不來就退回輕鈴聲，不會整句消失。
+   5. 狀態用 onstart/onend 追蹤，不靠不可靠的 speaking 旗標；
+      一句唸太久沒結束就清掉，不卡住後面的話。
+   說話時音樂輕輕退後，說完自動回來；音樂開關只管音樂。 */
+var _talkDuckTimer=null,_speakSeq=0,_speechPrimed=false,_curSpeech=null;
+var _lastStepSpoken="",_stepSpeakTimer=null,_pendingStepLabel="",_stepSpokenAt={};
 function unlockSpeech(){
   /* 只喚醒引擎，不送任何句子，避免空白句卡住佇列 */
   if(!("speechSynthesis" in window))return;
@@ -18151,72 +18164,97 @@ function unlockSpeech(){
   try{speechSynthesis.getVoices();}catch(e){}
 }
 function pickZhVoice(){
+  /* 只挑台灣中文語音；沒有就交給引擎依 lang 自己選，
+     硬塞大陸／其他語音反而會讓部分手機整句沒聲音 */
   var voices=speechSynthesis.getVoices()||[];
-  var zh=voices.filter(function(v){return /^zh/i.test(v.lang||"");});
-  return zh.filter(function(v){return /TW|Taiwan|Mei-Jia|Ting|Hsiao|Yating|Zhiwei/i.test((v.lang||"")+" "+(v.name||""));})[0]||zh[0]||null;
-}
-function speakText(text,pitch,rate,kind,onStarted){
-  if(!("speechSynthesis" in window)||!text)return false;
-  var seq=++_speakSeq;
-  _speechKind=kind||"";
-  var retried=false;
-  function retryOnce(){
-    if(retried||seq!==_speakSeq)return;
-    retried=true;
-    try{speechSynthesis.cancel();}catch(e){}
-    setTimeout(tryOnce,140);
+  for(var i=0;i<voices.length;i++){
+    var lang=(voices[i].lang||"").toLowerCase().replace("_","-");
+    if(lang==="zh-tw"||lang.indexOf("zh-hant")===0)return voices[i];
   }
-  function tryOnce(){
-    if(seq!==_speakSeq)return;
-    var started=false,ended=false;
+  return null;
+}
+function clearSpeechState(seq){
+  if(_curSpeech&&_curSpeech.seq===seq)_curSpeech=null;
+  if(_talkDuckTimer){clearInterval(_talkDuckTimer);_talkDuckTimer=null;}
+}
+function speakPendingStep(){
+  if(!_pendingStepLabel||_pendingStepLabel===_lastStepSpoken)return;
+  if(_curSpeech)return; /* 還有人在說，等他說完再唸 */
+  if(typeof lastBtnLabel!=="undefined"&&lastBtnLabel&&_pendingStepLabel!==lastBtnLabel){
+    _pendingStepLabel="";return; /* 提示已換成別的，舊的不唸 */
+  }
+  var label=_pendingStepLabel;_pendingStepLabel="";
+  speakText(label,1.08,0.98,"step",function(){_lastStepSpoken=label;_stepSpokenAt[label]=Date.now();});
+}
+function speakText(text,pitch,rate,kind,onStarted,onFail){
+  if(!("speechSynthesis" in window)||!text){if(onFail)onFail();return false;}
+  var seq=++_speakSeq;
+  var cur={seq:seq,kind:kind||"",text:text,started:false,ended:false,retries:0};
+  _curSpeech=cur;
+  function finish(failed){
+    if(cur.ended)return;cur.ended=true;
+    clearSpeechState(seq);
+    if(failed&&!cur.started&&onFail)onFail();
+    speakPendingStep();
+  }
+  function attempt(){
+    if(seq!==_speakSeq||cur.ended)return;
     try{
       var u=new SpeechSynthesisUtterance(text);
-      u.lang="zh-TW";u.volume=1;u.pitch=pitch;u.rate=rate;
+      u.lang="zh-TW";u.volume=1;
+      u.pitch=Math.max(0.6,Math.min(1.7,pitch||1));
+      u.rate=Math.max(0.7,Math.min(1.2,rate||1));
       var pick=pickZhVoice();if(pick)u.voice=pick;
-      _currentUtterance=u; /* 留住參照，避免被回收唸到一半消失 */
+      cur.utterance=u; /* 留住參照，避免被回收唸到一半消失 */
       u.onstart=function(){
-        started=true;_speechPrimed=true;
+        cur.started=true;_speechPrimed=true;
         if(onStarted)onStarted();
       };
-      u.onend=function(){
-        ended=true;
-        if(seq!==_speakSeq||!started)return;
-        if(_talkDuckTimer){clearInterval(_talkDuckTimer);_talkDuckTimer=null;}
-        _speechKind="";
-      };
+      u.onend=function(){if(seq===_speakSeq)finish(false);};
       u.onerror=function(){
-        ended=true;
-        if(seq!==_speakSeq||started)return;
-        retryOnce(); /* 被取消／合成失敗且還沒開始唸：重送一次 */
+        if(seq!==_speakSeq||cur.ended)return;
+        if(cur.started){finish(false);return;}
+        retry();
       };
-      if(_talkDuckTimer)clearInterval(_talkDuckTimer);
       duckMusic(0.85);
+      if(_talkDuckTimer)clearInterval(_talkDuckTimer);
       _talkDuckTimer=setInterval(function(){
-        if(seq!==_speakSeq)return;
-        if(speechSynthesis.speaking){
-          duckMusic(0.85);
-          if(speechSynthesis.paused){try{speechSynthesis.resume();}catch(e){}}
-        }else{clearInterval(_talkDuckTimer);_talkDuckTimer=null;if(ended&&started)_speechKind="";}
+        if(seq!==_speakSeq||cur.ended)return;
+        duckMusic(0.85); /* 說話期間音樂退後，說完自動回來 */
+        try{speechSynthesis.resume();}catch(e){} /* 防引擎自己暫停卡住 */
       },700);
-      var doSpeak=function(){
-        if(seq!==_speakSeq)return;
-        try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
-        try{speechSynthesis.speak(u);}catch(e){retryOnce();return;}
-        /* 看門狗：送出 0.9 秒還沒開始唸（佇列卡住／被吞掉），
-           取消後重送一次，說話不會整句不見 */
-        setTimeout(function(){
-          if(seq!==_speakSeq||started||ended)return;
-          retryOnce();
-        },900);
-      };
-      if(speechSynthesis.speaking||speechSynthesis.pending){
-        /* 先取消上一句、隔一小下再唸，避免新句子被一起吞掉 */
+      try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
+      speechSynthesis.speak(u); /* 同步送出，保留點按手勢授權 */
+      /* 看門狗：1.1 秒還沒開始唸（被吞掉／佇列卡住）就重送 */
+      setTimeout(function(){
+        if(seq!==_speakSeq||cur.ended||cur.started)return;
+        retry();
+      },1100);
+      /* 保險：唸超過預估時間還沒結束，清掉狀態不卡後面的話 */
+      setTimeout(function(){
+        if(seq!==_speakSeq||cur.ended)return;
         try{speechSynthesis.cancel();}catch(e){}
-        setTimeout(doSpeak,80);
-      }else doSpeak();
-    }catch(e){retryOnce();}
+        finish(!cur.started);
+      },Math.max(9000,text.length*520+5000));
+    }catch(e){retry();}
   }
-  tryOnce();
+  function retry(){
+    if(seq!==_speakSeq||cur.ended||cur.started)return;
+    if(cur.retries>=2){finish(true);return;}
+    cur.retries++;
+    try{speechSynthesis.cancel();}catch(e){}
+    /* 引擎已喚醒過：取消後隔一小下再送，避開手機取消後
+       立刻送句被吞的毛病；還沒喚醒就立刻送，保住手勢授權 */
+    if(_speechPrimed)setTimeout(attempt,200);else attempt();
+  }
+  /* 上一句真的還在唸才取消它；沒在唸就不碰引擎佇列 */
+  var needCancel=false;
+  try{needCancel=!!(speechSynthesis.speaking||speechSynthesis.pending);}catch(e){}
+  if(needCancel){
+    try{speechSynthesis.cancel();}catch(e){}
+    if(_speechPrimed){setTimeout(attempt,180);return true;}
+  }
+  attempt();
   return true;
 }
 function speakLine(npc,line){
@@ -18228,38 +18266,53 @@ function speakLine(npc,line){
   else if(id==="grandma"||npc.isShoujingPo){pitch=0.98;rate=0.88;}
   else if(id==="man"){pitch=0.85;rate=0.96;}
   else if(npc.isChant){pitch=1.05;rate=0.92;}
-  return speakText(line,pitch,rate,"npc");
+  _pendingStepLabel=""; /* 香客說話優先，待唸的步驟提示先放下 */
+  return speakText(line,pitch,rate,"npc",null,function(){sfxBell(false);});
 }
-/* 步驟提示說話：下方按鍵換成下一步提示時，用溫柔女聲唸出來，
-   同一句不重複唸、提示快速跳動時等穩定才唸，香客正在說話時
-   先等他說完。真的開始唸了才記住；沒唸出來下次點按補唸。 */
-var _lastStepSpoken="",_stepSpeakTimer=null,_pendingStepLabel="",_stepWaitCount=0;
+/* 步驟提示說話：下方按鍵換成下一步提示時唸出來。
+   同一句短時間內不重複唸；香客正在說話就等他說完再唸。 */
 function speakStepPrompt(label){
   if(!label||label===_lastStepSpoken)return;
-  _pendingStepLabel=label;_stepWaitCount=0;
+  if(_stepSpokenAt[label]&&Date.now()-_stepSpokenAt[label]<20000)return;
+  _pendingStepLabel=label;
   if(_stepSpeakTimer)clearTimeout(_stepSpeakTimer);
-  _stepSpeakTimer=setTimeout(function trySpeak(){
+  _stepSpeakTimer=setTimeout(function(){
     _stepSpeakTimer=null;
-    if(_pendingStepLabel!==label||label===_lastStepSpoken)return;
-    if("speechSynthesis" in window&&speechSynthesis.speaking&&_speechKind==="step")return; /* 已在補唸同一句，不打斷重唸 */
-    if("speechSynthesis" in window&&speechSynthesis.speaking&&_speechKind==="npc"&&_stepWaitCount<12){
-      _stepWaitCount++;
-      _stepSpeakTimer=setTimeout(trySpeak,800);return; /* 等香客說完（最多等約10秒） */
+    if(_pendingStepLabel!==label)return;
+    if(_curSpeech&&(_curSpeech.kind==="npc"||_curSpeech.kind==="broadcast"))return; /* 等香客／廣播說完，onend 會接著唸 */
+    if(typeof modalOpen==="function"&&modalOpen()){
+      _stepSpeakTimer=setTimeout(function(){
+        if(_pendingStepLabel===label)speakStepPrompt(label);
+      },1200);
+      return; /* 面板開著先不唸，關了再唸 */
     }
-    speakText(label,1.08,0.98,"step",function(){_lastStepSpoken=label;});
-  },900);
-}
-/* 步驟提示若因引擎未喚醒沒唸出來，下一次點按（手勢裡）補唸 */
-function flushPendingStepSpeech(){
-  if(!_pendingStepLabel||_pendingStepLabel===_lastStepSpoken)return;
-  if(!("speechSynthesis" in window)||speechSynthesis.speaking)return;
-  var label=_pendingStepLabel;
-  speakText(label,1.08,0.98,"step",function(){_lastStepSpoken=label;});
+    speakPendingStep();
+  },450);
 }
 if("speechSynthesis" in window){
   try{speechSynthesis.getVoices();
     if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){speechSynthesis.getVoices();});
   }catch(e){}
+}
+/* 進香團來訪廣播：工作人員用廣播請香客讓出通道迎駕。
+   先叮咚一聲再廣播；香客正在說話就等他說完，不打斷對話；
+   廣播優先於步驟提示，待唸的步驟提示先放下。 */
+function staffBroadcast(text,tries){
+  tries=tries||0;
+  if(_curSpeech&&(_curSpeech.kind==="npc"||_curSpeech.kind==="broadcast")){
+    if(tries<8)setTimeout(function(){staffBroadcast(text,tries+1);},1500);
+    return;
+  }
+  _pendingStepLabel="";
+  if(_speechPrimed){
+    sfxBell(false); /* 叮咚——廣播前提示音 */
+    setTimeout(function(){
+      if(_curSpeech&&_curSpeech.kind==="npc"){staffBroadcast(text,tries+1);return;}
+      speakText(text,0.92,0.96,"broadcast");
+    },650);
+  }else{
+    speakText(text,0.92,0.96,"broadcast");
+  }
 }
 function talkTo(npc){
   var effMood=npc.watchParade?npc.watchMood:npc.mood; /* 看熱鬧時心情高興，圖示跟著變 */
@@ -18299,7 +18352,7 @@ function talkTo(npc){
   var moodTag=(!npc.isStaff&&!npc.isHelper&&!npc.isShoujingPo&&!npc.isMiaogong&&!npc.isChant&&effMood&&MOOD_ICONS[effMood])?" "+MOOD_ICONS[effMood]:"";
   var b=$("bubble");b.textContent=npc.name+moodTag+"：「"+line+"」";b.style.display="block";
   initAudio();
-  if(!speakLine(npc,line))sfxBell(false); /* 說出聲；沒語音的裝置用輕鈴聲代替 */
+  speakLine(npc,line); /* 說出聲；沒語音／唸不出來的裝置自動退回輕鈴聲 */
 }
 function setupControls(){
   var el=renderer.domElement;
@@ -24096,6 +24149,11 @@ function setupUI(){
     if(player)camTarget.set(player.human.g.position.x,1.4,player.human.g.position.z);
     sfxGong();
     toast(G.name+"，先到金香部拿香與金紙，點下方按鈕前往。",5200);
+    /* 歡迎詞在點按手勢裡同步唸出，喚醒語音引擎，
+       之後香客對話與步驟提示才都出得來 */
+    _lastStepSpoken="前往金香部拿香與金紙";
+    _stepSpokenAt[_lastStepSpoken]=Date.now();
+    speakText(G.name+"，歡迎來到媽祖廟，先到金香部拿香與金紙。",1.08,0.98,"step");
   });
   $("modalWrap").addEventListener("pointerdown",function(e){
     if(e.target.id==="modalWrap"&&!G.busy)closeModal();
