@@ -208,7 +208,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.39</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.40</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -237,7 +237,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.39</div>
+    <div id="verTag">新版 v7.40</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -18306,31 +18306,43 @@ function updateParade(dt,t){
    （九步＋圓滿共十句，台灣腔女聲、台灣說法，與後台版同一套錄音），不依賴手機中文語音，
    手機沒有中文語音引擎也聽得到。香客對話只顯示對話框、
    進香團廣播只顯示提示字，都不出聲，不會把步驟提示蓋掉。 */
-var _stepVoiceEl=null,_stepVoiceIdx=-1,_talkDuckTimer=null;
-function stepVoiceEl(){
-  if(!_stepVoiceEl){
-    _stepVoiceEl=new Audio();
-    _stepVoiceEl.preload="auto";
-    _stepVoiceEl.volume=1;
+var _stepVoiceEls=[],_stepVoiceIdx=-1,_talkDuckTimer=null,_stepVoicePreloading=false;
+function stepVoiceEl(idx){
+  if(!_stepVoiceEls[idx]){
+    var el=new Audio();
+    el.preload="auto";
+    el.volume=1;
+    el.src="assets/step-voice-"+idx+".mp3?v=739";
+    _stepVoiceEls[idx]=el;
   }
-  return _stepVoiceEl;
+  return _stepVoiceEls[idx];
 }
 function unlockSpeech(){
-  /* 在點按手勢裡先把第一句載好，進廟時一播就出聲 */
+  /* 在點按手勢裡先把第一句載好；其餘九句在背景一格一格慢慢預載，
+     換步唸提示時不用當場下載解碼，畫面不會頓一下（v7.40） */
   try{
-    var el=stepVoiceEl();
-    if(_stepVoiceIdx<0){el.src="assets/step-voice-0.mp3?v=739";el.load();}
+    stepVoiceEl(0);
+    if(_stepVoicePreloading)return;
+    _stepVoicePreloading=true;
+    var next=1;
+    (function preloadNext(){
+      if(next>9)return;
+      try{stepVoiceEl(next++);}catch(e){}
+      setTimeout(preloadNext,700);
+    })();
   }catch(e){}
 }
 function playStepVoice(idx){
   if(idx<0||idx>9)return;
   try{
     initAudio(); /* 音樂開關只管音樂，不取消步驟提示說話 */
-    var el=stepVoiceEl();
+    var el=stepVoiceEl(idx);
+    if(_stepVoiceIdx>=0&&_stepVoiceIdx!==idx&&_stepVoiceEls[_stepVoiceIdx]){
+      try{_stepVoiceEls[_stepVoiceIdx].pause();}catch(e){}
+    }
     _stepVoiceIdx=idx;
     el.pause();
-    el.src="assets/step-voice-"+idx+".mp3?v=739";
-    el.currentTime=0;
+    try{el.currentTime=0;}catch(e){}
     duckMusic(0.85); /* 說話時背景音樂退後，說完自動回來 */
     if(_talkDuckTimer)clearInterval(_talkDuckTimer);
     _talkDuckTimer=setInterval(function(){
@@ -19243,7 +19255,7 @@ function updateEffects(dt,t){
 }
 var frameCount=0,pendingDt=0,lastRenderAt=0,shadowEvery=999;
 var npcEvery=1,fxEvery=2,paradeEvery=1,dnEvery=12,paradeAcc=0,renderCapMs=0;
-var frameMsAvg=16,qualityStep=0,qualityFrames=0,fastFrames=0;
+var frameMsAvg=16,qualityStep=0,qualityFrames=0,fastFrames=0,slowFrames=0,qualityCooldown=0;
 var npcAcc=0,fxAcc=0,dnAcc=0; /* 背景系統錯格更新的累積時間 */
 /* 畫質切換：流暢＝同時香客約減半、進香團只來一團且不帶隨香信徒、只隨行一種陣頭、
    關閉即時陰影、煙霧粒子減到四成、解析度下限大幅降低、遠處人物與特效隔次更新。
@@ -19251,7 +19263,7 @@ var npcAcc=0,fxAcc=0,dnAcc=0; /* 背景系統錯格更新的累積時間 */
 function applyQualityMode(mode,announce){
   QUALITY_MODE=(mode==="fine")?"fine":"smooth";
   var smooth=isSmooth();
-  qualityStep=0;frameMsAvg=16;qualityFrames=0;smokeReduced=false;
+  qualityStep=0;frameMsAvg=16;qualityFrames=0;fastFrames=0;slowFrames=0;qualityCooldown=0;smokeReduced=false;
   /* 人物每格更新：電腦版香客與進香團動作連續不跳格（之前每3格更新，人物看起來一頓一頓）；
      手機版每2格，靠減面與矩陣凍結補回效能 */
   npcEvery=smooth?(IS_MOBILE?2:1):1;
@@ -19464,6 +19476,7 @@ function animate(){
   var now=performance.now();
   if(now-lastRenderAt<(!G.started?66:renderCapMs))return; /* 極限降載才鎖幀，穩定不卡比忽快忽慢好 */
   lastRenderAt=now;
+  var frameT0=now; /* 本格實際運算時間（更新＋繪製），自動降載以此為準（v7.40） */
   var dt=Math.min(pendingDt,0.2);pendingDt=0;
   frameCount++;
   /* 地上影子與人物、進香團同步：每一格畫面都重算陰影，不再落後跳格 */
@@ -19499,31 +19512,26 @@ function animate(){
   try{tickCrowd(dt);}catch(e){} /* 香客數量隨機增多減少 */
   if(frameCount%6===0)try{refreshActionBtn();}catch(e){}
   if(frameCount%20===0&&AC&&!document.hidden){ensureAudio();if(!musicTimer)startMusic();else musicTick();} /* 音訊看門狗：畫面迴圈也幫忙排音符，計時器被延遲音樂也不卡 */
-  var renderT0=performance.now();
   renderer.render(scene,camera);
-  var renderMs=performance.now()-renderT0;
-  /* 自動降載：還卡就半秒內逐步再降，不等玩家忍耐；選信徒畫面也算，
-     還沒開始參拜就先降好，點按鈕不被畫面拖住。
-     流暢模式先降解析度與更新頻率，最後減人與煙；精緻模式逐步降到關陰影。 */
-  var costMs=G.started?Math.max(renderMs,Math.min(rawDt*1000,100)):renderMs;
-  /* 跑得順就把解析度慢慢升回清楚：先前自動降過的畫質不再一直糊下去 */
-  if(G.started&&costMs>0&&costMs<15.2){
-    if(++fastFrames>=240){fastFrames=0; /* v7.28 順暢約4秒就把解析度升回清楚，不再降下去整場糊著；升一級同時退一級降載，之後再卡還能再降 */
-      var wantR=pixelRatioFor();
-      if(renderer.getPixelRatio()<wantR-0.01){
-        renderer.setPixelRatio(Math.min(wantR,renderer.getPixelRatio()+0.1));
-        if(qualityStep>0)qualityStep--;
-        lastViewW=0;lastViewH=0;onResize();
-      }
-    }
-  }else fastFrames=0;
-  if(costMs>0&&costMs<500){
-    frameMsAvg=frameMsAvg*0.82+costMs*0.18;
-    if(++qualityFrames>=12){ /* 還卡就更快降載，不讓玩家等 */
-      qualityFrames=0;
-      if(frameMsAvg>(G.started?18:24)){
-        /* 非常卡就一次降兩級，不讓玩家慢慢等它一級一級降 */
-        var jumps=frameMsAvg>42?3:(frameMsAvg>30?2:1);
+  /* 自動降載（v7.40）：只看本格實際運算時間與是否真的掉幀，
+     不再把螢幕正常刷新間隔（60Hz 約 16.7ms）誤判成卡頓而反覆降解析度、
+     重設畫布造成頓挫；真的持續過載才降一級，降完先冷卻約 2.5 秒再評估，
+     順暢持續約 6 秒才慢慢升回清楚，畫質不再忽高忽低。 */
+  var cpuMs=performance.now()-frameT0;
+  var intervalMs=rawDt*1000;
+  if(qualityCooldown>0)qualityCooldown--;
+  var overloaded=cpuMs>(G.started?13.5:26)||
+    (G.started&&renderCapMs===0&&intervalMs>27&&intervalMs<120);
+  if(overloaded){slowFrames++;fastFrames=0;}
+  else{
+    slowFrames=Math.max(0,slowFrames-2);
+    if(G.started&&cpuMs<7.5&&(intervalMs<20||renderCapMs>0))fastFrames++;
+    else fastFrames=0;
+  }
+  frameMsAvg=frameMsAvg*0.85+cpuMs*0.15;
+  if(slowFrames>=18&&qualityCooldown===0&&qualityStep<6){
+    slowFrames=0;qualityCooldown=150;
+    var jumps=(cpuMs>26||intervalMs>45)?2:1; /* 非常卡才一次降兩級 */
         for(var ji=0;ji<jumps;ji++){
         if(isSmooth()&&qualityStep<6){
           qualityStep++;
@@ -19567,8 +19575,20 @@ function animate(){
           lastViewW=0;lastViewH=0;onResize();
         }
         }
+  }else if(fastFrames>=360&&qualityCooldown===0){
+    fastFrames=0;qualityCooldown=150;
+    var wantR=pixelRatioFor();
+    if(renderer.getPixelRatio()<wantR-0.01){
+      renderer.setPixelRatio(Math.min(wantR,renderer.getPixelRatio()+0.08));
+      if(qualityStep>0)qualityStep--;
+      if(qualityStep<6)renderCapMs=0;
+      if(qualityStep<=1){ /* 更新頻率一起恢復，人物動作回到連續 */
+        npcEvery=isSmooth()?(IS_MOBILE?2:1):1;
+        fxEvery=isSmooth()?(IS_MOBILE?3:2):(IS_MOBILE?2:1);
+        paradeEvery=isSmooth()?(IS_MOBILE?2:1):1;
+        dnEvery=isSmooth()?12:4;
       }
-      frameMsAvg=16;
+      lastViewW=0;lastViewH=0;onResize();
     }
   }
 }
@@ -19614,17 +19634,19 @@ function canPutDownOrExchange(){
     (G.putDown||G.heldKind==="incense"||G.heldKind==="goldIncense"||G.heldKind==="gold"||
      (G.step===0&&G.offeringPlaced&&G.bigIncensePending));
 }
+var _rbEls=null,_rbDisabled=null;
 function refreshActionBtn(){
-  var btn=$("btnAction");
+  if(!_rbEls)_rbEls={btn:$("btnAction"),joy:$("joy"),joyHint:$("joyHint"),out:$("btnOutside")};
+  var btn=_rbEls.btn;
   /* 還沒開始參拜時不顯示下方按鈕與搖桿，不透出開始卡片擋字 */
   var preStart=!G.started;
   var disp=preStart?"none":"";
   if(btn.style.display!==disp)btn.style.display=disp;
-  var joyEl=$("joy"),joyHintEl=$("joyHint");
+  var joyEl=_rbEls.joy,joyHintEl=_rbEls.joyHint;
   if(joyEl&&joyEl.style.display!==disp)joyEl.style.display=disp;
   if(joyHintEl&&joyHintEl.style.display!==disp)joyHintEl.style.display=disp;
   /* 放下／換香不顯示在右上角：改在第二禮點香面板裡選 */
-  var outBtn=$("btnOutside");
+  var outBtn=_rbEls.out;
   /* 到廟外固定右上角：開始參拜後一直顯示（已在廟外時先隱藏） */
   if(outBtn){var od=(G.started&&!G.watching)?"":"none";if(outBtn.style.display!==od)outBtn.style.display=od;}
   var label;
@@ -19659,7 +19681,8 @@ function refreshActionBtn(){
     btn.textContent=label;lastBtnLabel=label;
     /* 步驟提示說話由 updateHUD 換步時播預錄語音，這裡不重複唸 */
   }
-  btn.disabled=G.busy||modalOpen()||!!cushionWalk;
+  var dis=G.busy||modalOpen()||!!cushionWalk;
+  if(dis!==_rbDisabled){btn.disabled=dis;_rbDisabled=dis;}
 }
 var goStationToken=0;
 /* 玩家自動走去沒人的跪墊：不跳選單、不用搖桿。
