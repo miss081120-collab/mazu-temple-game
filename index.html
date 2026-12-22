@@ -43,8 +43,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d2b33;font-family:
 /* 到廟外：固定顯示在右上角按鈕欄（音樂／縮放下方），參拜中與圓滿後都看得到、點得到 */
 #btnOutside{min-height:36px;padding:6px 14px;border-radius:999px;border:1.5px solid #e9c46a;background:rgba(43,18,10,.86);color:#ffe2a8;font-family:inherit;font-size:13.5px;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #btnOutside:active{background:rgba(120,40,20,.92);transform:scale(.97)}
-#toast{top:calc(212px + env(safe-area-inset-top,0px))}
-#toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:rgba(43,18,10,.9);border:1px solid #d4a44a;color:#ffe2a8;border-radius:12px;padding:7px 13px;font-size:13.5px;font-weight:700;text-align:center;max-width:84vw;display:none;pointer-events:none;line-height:1.5}
+#toast{position:fixed;left:50%;top:calc(128px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:rgba(43,18,10,.9);border:1px solid #d4a44a;color:#ffe2a8;border-radius:12px;padding:7px 13px;font-size:13.5px;font-weight:700;text-align:center;max-width:84vw;display:none;pointer-events:none;line-height:1.5}
+/* 窄螢幕流程鈕右移，不壓左下搖桿 */
+@media(max-width:560px){#btnAction{left:calc(50% + 36px);max-width:min(56vw,430px)}}
 #bubble{position:fixed;z-index:25;background:#fffaf0;color:#4a2410;border:1.5px solid #b98a3e;border-radius:14px;padding:7px 11px;font-size:13px;font-weight:700;max-width:210px;display:none;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.3);line-height:1.55}
 #bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:#b98a3e;border-bottom:0}
 /* 選單面板：小尺寸浮動卡貼齊底部，不變暗背景、不擋拖曳，場景看得見也轉得動 */
@@ -207,7 +208,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.31</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.32</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -236,7 +237,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.31</div>
+    <div id="verTag">新版 v7.32</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -13531,10 +13532,32 @@ var cushionTaken=[null,null,null];
 function cushionFreeForPlayer(i){return !cushionTaken[i]||cushionTaken[i]==="player";}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-var toastTimer=null;
+var toastTimer=null,toastBottomPx=0;
+/* 提示視窗不重疊：量出畫面上方所有固定按鈕列（步驟列、右上按鈕欄，
+   以及後台版多出的按鈕）的最下緣，提示框排在它們下方，不互相遮擋 */
+var topUiCache={t:-1e9,v:54};
+function topUiBottom(){
+  var now=performance.now();
+  if(now-topUiCache.t<800)return topUiCache.v;
+  topUiCache.t=now;
+  var v=8,skip={scene:1,toast:1,bubble:1,modalWrap:1,start:1,notice:1,exterior:1,joy:1,joyHint:1,creatorMark:1,btnAction:1};
+  var els=document.body.children,i,el,r;
+  for(i=0;i<els.length;i++){el=els[i];
+    if(skip[el.id])continue;
+    r=el.getBoundingClientRect();
+    if(r.height>0&&r.width>0&&r.height<innerHeight*0.5&&r.top<innerHeight*0.4&&r.bottom>v){
+      var pos=getComputedStyle(el).position;
+      if(pos==="fixed"||pos==="absolute")v=r.bottom;
+    }
+  }
+  topUiCache.v=v;return v;
+}
 function toast(msg,ms){
   var t=$("toast");t.textContent=msg;t.style.display="block";
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display="none";},ms||3200);
+  topUiCache.t=-1e9; /* 按鈕列可能剛增減，重新量一次 */
+  t.style.top=(topUiBottom()+8)+"px";
+  toastBottomPx=t.getBoundingClientRect().bottom;
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display="none";toastBottomPx=0;},ms||3200);
 }
 /* 面板可收合：收合後只剩標題一條，場景完整露出來；再點「展開」恢復 */
 function showModal(html){
@@ -15863,7 +15886,11 @@ function updateNPCs(dt,t){
     var sx=(v.x*0.5+0.5)*innerWidth,sy=(-v.y*0.5+0.5)*innerHeight;
     var b=$("bubble");
     b.style.left=Math.max(8,Math.min(innerWidth-238,sx-90))+"px";
-    b.style.top=Math.max(54,sy-86)+"px";
+    /* 對話泡泡避開上方按鈕列與提示框，也不壓到下方流程鈕 */
+    var minTop=topUiBottom()+8;
+    if(toastBottomPx+6>minTop)minTop=toastBottomPx+6;
+    var maxTop=Math.max(minTop,innerHeight-240);
+    b.style.top=Math.max(minTop,Math.min(maxTop,sy-86))+"px";
   }else if(bubbleNpc){
     $("bubble").style.display="none";
     if(bubbleNpc.talking){bubbleNpc.talking=false;
