@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.17</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.18</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.17</div>
+    <div id="verTag">新版 v7.18</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -6386,6 +6386,81 @@ function textPlane(text,w,h,bg,fg,fontPx,vertical){
     new THREE.MeshStandardMaterial({map:tex,roughness:0.8,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:0.3})); /* 夜晚牌面也讀得到字 */
   m.castShadow=false;m.receiveShadow=true;return m;
 }
+/* 剛性零件合併：人物、進香團、陣頭每個關節裡同材質的零件合成一個網格，
+   關節照常轉動、姿勢與長相完全不變，但繪製呼叫從幾千次降到幾百次，
+   電腦與手機的 CPU 都輕鬆很多，解析度也能拉回清楚不糊。
+   透明、會被單獨動畫控制（裙襬）、有子物件的零件都不合併。 */
+function mergeRigidParts(root){
+  if(!root)return;
+  var parents=[];
+  root.traverse(function(o){if(o.children&&o.children.length)parents.push(o);});
+  parents.forEach(function(parent){
+    var groups=new Map();
+    parent.children.slice().forEach(function(o){
+      if(!o.isMesh||o.children.length||!o.visible||o.userData.noMerge)return;
+      if(Array.isArray(o.material)||!o.material||o.material.transparent)return;
+      var g=o.geometry;
+      if(!g||!g.attributes.position||!g.attributes.normal)return;
+      if(o.morphTargetInfluences&&o.morphTargetInfluences.length)return;
+      var names=Object.keys(g.attributes);
+      for(var ni=0;ni<names.length;ni++)
+        if(["position","normal","uv"].indexOf(names[ni])<0)return;
+      o.updateMatrix();
+      if(o.matrix.determinant()<0)return;
+      var key=o.material.uuid+"|"+(o.castShadow?1:0)+"|"+(o.receiveShadow?1:0)+
+        "|"+o.renderOrder+"|"+(g.attributes.uv?1:0)+"|"+(o.frustumCulled?1:0);
+      if(!groups.has(key))groups.set(key,{mat:o.material,cast:o.castShadow,
+        recv:o.receiveShadow,order:o.renderOrder,cull:o.frustumCulled,items:[]});
+      groups.get(key).items.push(o);
+    });
+    groups.forEach(function(gr){
+      if(gr.items.length<2)return;
+      var totalV=0,totalI=0;
+      gr.items.forEach(function(o){
+        var g=o.geometry;
+        totalV+=g.attributes.position.count;
+        totalI+=g.index?g.index.count:g.attributes.position.count;
+      });
+      var hasUv=!!gr.items[0].geometry.attributes.uv;
+      var pos=new Float32Array(totalV*3),nor=new Float32Array(totalV*3);
+      var uv=hasUv?new Float32Array(totalV*2):null;
+      var idx=new Uint32Array(totalI);
+      var vOff=0,iOff=0;
+      var v=new THREE.Vector3(),nm=new THREE.Matrix3();
+      gr.items.forEach(function(o){
+        var g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
+        nm.getNormalMatrix(o.matrix);
+        for(var i=0;i<pa.count;i++){
+          v.fromBufferAttribute(pa,i).applyMatrix4(o.matrix);
+          pos[(vOff+i)*3]=v.x;pos[(vOff+i)*3+1]=v.y;pos[(vOff+i)*3+2]=v.z;
+          v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
+          nor[(vOff+i)*3]=v.x;nor[(vOff+i)*3+1]=v.y;nor[(vOff+i)*3+2]=v.z;
+          if(uv&&ua){uv[(vOff+i)*2]=ua.getX(i);uv[(vOff+i)*2+1]=ua.getY(i);}
+        }
+        if(g.index){
+          for(var j=0;j<g.index.count;j++)idx[iOff+j]=vOff+g.index.getX(j);
+          iOff+=g.index.count;
+        }else{
+          for(var j2=0;j2<pa.count;j2++)idx[iOff+j2]=vOff+j2;
+          iOff+=pa.count;
+        }
+        vOff+=pa.count;
+      });
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+      geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
+      if(uv)geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+      geo.setIndex(new THREE.BufferAttribute(idx,1));
+      geo.computeBoundingSphere();
+      var mesh=new THREE.Mesh(geo,gr.mat);
+      mesh.castShadow=gr.cast;mesh.receiveShadow=gr.recv;
+      mesh.renderOrder=gr.order;mesh.frustumCulled=gr.cull;
+      mesh.matrixAutoUpdate=false;
+      gr.items.forEach(function(o){parent.remove(o);});
+      parent.add(mesh);
+    });
+  });
+}
 /* 筊杯：月彎型木筊——俯視是彎月弧形（外弧凸、內弧凹、兩端尖角），
    一面平整平面、一面厚實凸面，大小適中（長0.36、深0.12、厚0.09）；
    主角擲筊／筊杯集中處／香客擲筊共用同一份幾何與材質，不增加負擔。
@@ -6705,8 +6780,8 @@ function pixelRatioFor(){
   /* 解析度封頂：電腦大螢幕不再用滿版高解析度硬撐，總像素有上限，
      畫面一樣清楚、速度明顯變順；精緻模式上限放寬 */
   var vs=viewSize();
-  var cap=isSmooth()?(IS_MOBILE?0.75:0.8):(IS_MOBILE?1.35:1.5);
-  var maxPx=isSmooth()?(IS_MOBILE?850000:950000):2600000; /* 流暢模式總像素再降三成，電腦手機都不卡，畫面只是微微柔一點 */
+  var cap=isSmooth()?(IS_MOBILE?0.85:1.0):(IS_MOBILE?1.35:1.5);
+  var maxPx=isSmooth()?(IS_MOBILE?1000000:1700000):2600000; /* 流暢模式電腦版回到接近原生解析度，畫面清楚；流暢靠零件合併與燈光精簡，不再靠糊畫面 */
   var byArea=Math.sqrt(maxPx/Math.max(1,vs.w*vs.h));
   return Math.max(0.5,Math.min(devicePixelRatio||1,cap,byArea));
 }
@@ -8067,6 +8142,7 @@ function makeLantern(x,y,z){
   cyl(0.13,0.13,0.07,0xd4a44a,0,-0.31,0,g,14,0.4,0.7);
   for(var i=0;i<7;i++)cyl(0.008,0.008,0.34,0xe9c46a,(i-3)*0.035,-0.52,0,g,4,0.9);
   g.userData.ph=Math.random()*6.28;
+  mergeRigidParts(g);
   lanterns.push(g);
   return g;
 }
@@ -10889,7 +10965,8 @@ function burstFirework(x,y,z,color){
     strobe:pattern==="strobe",
     crackle:!willow&&pattern!=="ring"&&Math.random()<0.55,cracked:false});
   /* 爆開瞬間的閃光照亮廟頂與廟埕，隨即衰減 */
-  if(!fwFlash){fwFlash=new THREE.PointLight(0xffd9a0,0,60,1.6);scene.add(fwFlash);}
+  if(!fwFlash){fwFlash=new THREE.PointLight(0xffd9a0,0,60,1.6);fwFlash.visible=false;scene.add(fwFlash);}
+  fwFlash.visible=true; /* 沒放煙火時完全關掉，不佔每像素的光源運算 */
   fwFlash.position.set(x,y,z);fwFlash.color.set(willow?0xffc46b:color);
   fwFlash.intensity=900;fwFlashT=0.55;
   /* 爆點留一團淡淡的煙，緩緩擴散被風帶走 */
@@ -10916,7 +10993,8 @@ function crackleFirework(f){
   fireworks.push({kind:"burst",mesh:pts,vel:vel,age:0,life:0.55,grav:1.4,cx:f.cx,cy:f.cy,cz:f.cz});
 }
 function updateFireworks(dt){
-  if(fwFlash&&fwFlashT>0){fwFlashT-=dt;fwFlash.intensity=Math.max(0,900*(fwFlashT/0.55));}
+  if(fwFlash&&fwFlashT>0){fwFlashT-=dt;fwFlash.intensity=Math.max(0,900*(fwFlashT/0.55));
+    if(fwFlashT<=0)fwFlash.visible=false;}
   for(var i=fireworks.length-1;i>=0;i--){
     var f=fireworks[i];
     if(f.kind==="rocket"){
@@ -12629,7 +12707,8 @@ function buildHuman(cfg){
     skirtGeoRef=skirtGeo;skirtLenRef=skirtLen;
     skirtBase=new Float32Array(posAttr.array);
     var skirt=new THREE.Mesh(skirtGeo,texMat(cfg.bottom,"pleat",0.86));
-    skirt.castShadow=true;skirt.receiveShadow=true;skirtGroup.add(skirt);
+    skirt.castShadow=true;skirt.receiveShadow=true;skirt.userData.noMerge=true; /* 裙襬頂點會動，不合併 */
+    skirtGroup.add(skirt);
     var hem=new THREE.Mesh(new THREE.TorusGeometry(h*0.168,h*0.008,8,36),texMat(0xf6e8c8,"fabric",0.85));
     hem.rotation.x=Math.PI/2;hem.position.y=-skirtLen;hem.scale.set(1,0.9,1);skirtGroup.add(hem);
     var waist=new THREE.Mesh(new THREE.TorusGeometry(h*0.074,h*0.0065,8,28),texMat(shadeHex(cfg.bottom,0.9),"fabric",0.85));
@@ -12841,6 +12920,7 @@ function buildHuman(cfg){
       o.castShadow=!!(bs&&bs.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)>=0.06);
     }
   });
+  mergeRigidParts(g); /* 同關節同材質零件合併，姿勢不變、繪製次數大減 */
   g.add(blobShadow(h*0.36)); /* 腳下柔影，站穩地面 */
   return human;
 }
@@ -13568,6 +13648,7 @@ function decorateVisitor(hu,kind){
     sph(0.018,0xf6f6f6,0,-1.12,0,wg,1,1,1,0.6);
     out.caneGroup=wg;
   }
+  mergeRigidParts(hu.g); /* 輪椅、嬰兒車、拐杖等配件一併合併，輪子群組照常轉 */
   return out;
 }
 function visitorActPose(npc,act){
@@ -15653,6 +15734,7 @@ function buildParadePerson(role,topCol,bottomCol,skinCol,hairCol,hatKind,idx,hSc
   }
   /* 寫實人物網格多，進香團關閉投影，畫面與音樂才不卡 */
   g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  mergeRigidParts(g);
   return person;
 }
 function buildSedan(){
@@ -15713,6 +15795,7 @@ function buildSedan(){
     sph(0.06,0x7fb069,sd*0.5,0.98,0.7,rock,1,0.7,1,0.9);
   });
   g.traverse(function(o){if(o.isMesh&&o.geometry&&o.geometry.boundingSphere===null)o.castShadow=true;});
+  mergeRigidParts(g);
   return {g:g,rock:rock,lanterns:lanterns2,deity:deity};
 }
 function drawParadeBanner(person,temple){
@@ -15985,6 +16068,7 @@ function buildParadeGeneral(faceColor,robeBase,armorCss,weapon){
   });
   /* 進香團關閉投影，避免拖慢畫面 */
   g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  mergeRigidParts(g);
   return {g:g,sway:sway,torsoG:torsoG,headG:headG,armSpear:armSpear,armFlag:armFlag,
     spearG:spearG,shoes:shoes,backFlags:backFlags,skirtG:skirtG,
     crownFeathers:crown.feathers,amp:0,phase:Math.random()*6.28,offset:0,lat:0};
@@ -16019,6 +16103,7 @@ function troupePerson(parent,x,topCol,bottomCol,skinCol,hatCol){
   /* 雙臂自然垂身側微彎，不僵直貼身 */
   human.armL.sh.rotation.z=-0.13;human.armR.sh.rotation.z=0.13;
   human.armL.el.rotation.x=-0.3;human.armR.el.rotation.x=-0.3;
+  mergeRigidParts(g);
   return {g:g,human:human,armL:human.armL.sh,armR:human.armR.sh,
     elL:human.armL.el,elR:human.armR.el,
     legL:human.legL,legR:human.legR,head:human.headG,torsoG:human.torsoG};
@@ -16745,6 +16830,7 @@ function buildTroupe(kind){
     });
   }
   g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  mergeRigidParts(g);
   return {g:g,name:name,kind:kind,parts:parts,offset:0,lat:0,phase:Math.random()*6.28};
 }
 function createParade(isSecond){
@@ -17872,7 +17958,7 @@ function clampCamPoint(pt,thorough){
   var a=seg.x*seg.x+seg.z*seg.z;
   if(a<0.01)return pt;
   /* thorough（看熱鬧）：連休息棚柱子、立牌等細柱與屋頂樹冠都避開 */
-  var tMax=1,all=colliders.concat(CAM_BLOCKERS).concat(WATCH_BLOCKERS); /* 屋頂樹冠涼亭一律避開，鏡頭不被前景擋住 */
+  var tMax=1,all=colliders.concat(CAM_BLOCKERS).concat(thorough?WATCH_BLOCKERS:[]); /* 看熱鬧才避休息棚屋頂，一般參拜不被它拉近鏡頭擋畫面 */
   for(var ci=0;ci<all.length;ci++){
     var col=all[ci];
     if(col.r<(thorough?0.18:0.42)&&!col.camOnly)continue;
@@ -17888,9 +17974,9 @@ function clampCamPoint(pt,thorough){
     var py=camTarget.y+seg.y*tEnter;
     if(col.yMin!=null){var yM=thorough?0.08:0.25;if(py<col.yMin-yM||py>col.yMax+yM)continue;}
     else if(py>=(col.h||(col.r>1.4?2.6:1.95))+0.28)continue;
-    tMax=Math.max(0.42,tEnter-0.025);
+    tMax=Math.max(0.5,tEnter-0.025);
   }
-  if(tMax<1){pt.copy(camTarget).addScaledVector(seg,tMax);pt.y+=(1-tMax)*2.6;} /* 鏡頭自行抬高越過前景，不擋住畫面 */
+  if(tMax<1){pt.copy(camTarget).addScaledVector(seg,tMax);pt.y+=(1-tMax)*3.4;} /* 鏡頭自行抬高越過前景，不擋住畫面 */
   return pt;
 }
 function clampCamBounds(pt){
@@ -17909,7 +17995,7 @@ function camSegBlockT(from,to){
   var seg=to.clone().sub(from);
   var a=seg.x*seg.x+seg.z*seg.z;
   if(a<0.01)return 1;
-  var tMax=1,all=colliders.concat(CAM_BLOCKERS).concat(WATCH_BLOCKERS);
+  var tMax=1,all=colliders.concat(CAM_BLOCKERS).concat(G.watching?WATCH_BLOCKERS:[]);
   for(var ci=0;ci<all.length;ci++){
     var col=all[ci];
     if(col.r<0.3&&!col.camOnly)continue;
@@ -17994,15 +18080,15 @@ function camPointScore(azOff,polar,dist){
 }
 function findClearCamera(){
   var offs=[0,0.4,-0.4,0.75,-0.75,1.15,-1.15,1.6,-1.6,2.2,-2.2,Math.PI];
-  var polars=[camPolar,0.94,0.8,1.2];
-  var dists=[camDist,8.6,7.4];
+  var polars=[camPolar,0.94,0.8,0.66,1.2]; /* 含抬高越過前景的角度 */
+  var dists=[camDist,10.8,8.6,7.4];
   var best=null;
   for(var oi=0;oi<offs.length;oi++)for(var pj=0;pj<polars.length;pj++)
   for(var dk=0;dk<dists.length;dk++){
     var sc=camPointScore(offs[oi],polars[pj],dists[dk]);
     if(!best||sc>best.sc)best={sc:sc,off:offs[oi],polar:polars[pj],dist:dists[dk]};
   }
-  if(!best||best.sc<1.55)return false;
+  if(!best||best.sc<1.05)return false; /* 有明顯更好的角度就先轉過去，不等完美角度才校正 */
   if(viewing)camAz=Math.max(-1.05,Math.min(1.05,camAz+best.off));
   else if(G.watching)camAz=Math.max(-0.85,Math.min(0.85,camAz+best.off));
   else camAz+=best.off;
@@ -18049,11 +18135,11 @@ function tickCameraFix(dt){
   if(now<camFix.coolUntil)return;
   if(camIsBlocked()){
     camFix.blockedT+=dt;
-    if(camFix.blockedT>0.38){
+    if(camFix.blockedT>0.15){ /* 被擋住很快就校正，不讓玩家盯著遮擋畫面 */
       camFix.blockedT=0;
       if(findClearCamera()){
-        camFix.coolUntil=now+2800;
-      }else camFix.coolUntil=now+1500;
+        camFix.coolUntil=now+1400;
+      }else camFix.coolUntil=now+900;
     }
   }else camFix.blockedT=Math.max(0,camFix.blockedT-dt*2);
 }
@@ -18284,11 +18370,12 @@ function updateCamera(dt){
     rampRailMat.opacity+=(railTarget-rampRailMat.opacity)*Math.min(1,dt*6);
     rampRailMat.depthWrite=rampRailMat.opacity>0.6;
   }
-  /* 進殿後屋頂、正面牆與匾額完全淡出並隱藏，不留半透明殘影重疊 */
-  var inside=player&&player.human.g.position.z<-5.2;
+  /* 屋頂、正面牆與匾額淡出：主角走近廟門、或鏡頭進到殿內時就淡出，
+     不等主角完全進殿才淡，鏡頭不被正面牆與屋頂擋住 */
+  var inside=player&&(player.human.g.position.z<-4.6||camera.position.z<-5.0);
   var targetOp=inside?0:1;
   fadeMats.forEach(function(m){
-    m.opacity+=(targetOp-m.opacity)*Math.min(1,dt*6);
+    m.opacity+=(targetOp-m.opacity)*Math.min(1,dt*9);
     if(Math.abs(m.opacity-targetOp)<0.02)m.opacity=targetOp;
     m.depthWrite=m.opacity>0.6;
   });
@@ -18330,7 +18417,7 @@ function updateDayNight(dt){
   var ang=(gameHour-6)/12*Math.PI;
   var dayX=Math.cos(ang)*30,dayY=Math.max(3.5,Math.sin(ang)*30);
   sunLight.position.set(dayX+( -18-dayX)*night,dayY+(27-dayY)*night,16+(-9-16)*night);
-  if(hemiLight)hemiLight.intensity=L(a.hemi,b.hemi)*(isSmooth()?1.18:1); /* 流暢模式關環境反射，環境光補一點亮度 */
+  if(hemiLight)hemiLight.intensity=L(a.hemi,b.hemi)*(isSmooth()?1.3:1); /* 流暢模式關環境反射，環境光補一點亮度 */
   if(fillLight)fillLight.intensity=L(a.fill,b.fill);
   LC(scene.background,a.bg,b.bg);
   if(scene.fog)LC(scene.fog.color,a.fog,b.fog);
@@ -18503,7 +18590,7 @@ function updateEffects(dt,t){
 }
 var frameCount=0,pendingDt=0,lastRenderAt=0,shadowEvery=999;
 var npcEvery=3,fxEvery=4,paradeEvery=3,dnEvery=12,paradeAcc=0,renderCapMs=0;
-var frameMsAvg=16,qualityStep=0,qualityFrames=0;
+var frameMsAvg=16,qualityStep=0,qualityFrames=0,fastFrames=0;
 var npcAcc=0,fxAcc=0,dnAcc=0; /* 背景系統錯格更新的累積時間 */
 /* 畫質切換：流暢＝同時香客約減半、進香團只來一團且不帶隨香信徒、只隨行一種陣頭、
    關閉即時陰影、煙霧粒子減到四成、解析度下限大幅降低、遠處人物與特效隔次更新。
@@ -18545,7 +18632,7 @@ function applyQualityMode(mode,announce){
       if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
     }
   }
-  if(fillLight)fillLight.visible=true; /* 補光夜晚照亮設施，流暢模式也保留 */
+  if(fillLight)fillLight.visible=!smooth; /* 流暢少一盞方向光，環境光補亮度 */
   if(deityFillRef)deityFillRef.visible=!smooth; /* 流暢模式神龕靠神案燈，少一盞點光源快很多 */
   if(hallLightRef)hallLightRef.visible=!smooth; /* 流暢殿內靠神案燈＋媽祖慈面燈，少一盞點光源 */
   if(deitySpotRef)deitySpotRef.visible=!smooth; /* 流暢少一盞聚光燈，慈面燈還在，五官一樣清楚 */
@@ -18628,7 +18715,7 @@ function freezeStaticScene(){
   qianTubes.forEach(mark);jiaoMeshes.forEach(mark);drumSticks.forEach(mark);
   jiaoRackPairs.forEach(function(pr){if(pr){mark(pr.g);mark(pr.mesh);mark(pr.a);mark(pr.b);}});
   lanterns.forEach(mark);wishTags.forEach(mark);smallFlames.forEach(mark);
-  treeGroups.forEach(function(tr){mark(tr.g);});
+  /* 樹木不會動：不列入動態清單，跟廟宇一起靜態合併，幾十棵樹的葉團不再逐個繪製 */
   poolBells.forEach(function(pb){mark(pb.pivot);});
   koiFish.forEach(function(k){mark(k.g);});
   poolTurtles.forEach(function(tu){mark(tu.g);});
@@ -18667,7 +18754,7 @@ function freezeStaticScene(){
       mergeGroups.get(key).items.push(o);
     });
     mergeGroups.forEach(function(gr){
-      if(gr.items.length<4)return; /* 太少的組不值得合併 */
+      if(gr.items.length<2)return; /* 兩件以上就合併，繪製呼叫再降 */
       var totalV=0,totalI=0;
       gr.items.forEach(function(o){
         var g=o.geometry;
@@ -18748,7 +18835,7 @@ function animate(){
     try{updateNPCs(npcAcc,t);}catch(e){}npcAcc=0;
   }
   paradeAcc+=dt;
-  if(frameCount%paradeEvery===0){try{updateParade(paradeAcc,t);}catch(e){}paradeAcc=0;}
+  if((frameCount+1)%paradeEvery===0){try{updateParade(paradeAcc,t);}catch(e){}paradeAcc=0;} /* 與香客錯格更新，不在同一格一起算造成頓挫 */
   try{updateCamera(dt);}catch(e){}
   try{tickCameraFix(dt);}catch(e){} /* 鏡頭被擋住自動校正，不擋住畫面 */
   if(frameCount%fxEvery===1%fxEvery){
@@ -18769,6 +18856,16 @@ function animate(){
      還沒開始參拜就先降好，點按鈕不被畫面拖住。
      流暢模式先降解析度與更新頻率，最後減人與煙；精緻模式逐步降到關陰影。 */
   var costMs=G.started?Math.max(renderMs,Math.min(rawDt*1000,100)):renderMs;
+  /* 跑得順就把解析度慢慢升回清楚：先前自動降過的畫質不再一直糊下去 */
+  if(G.started&&costMs>0&&costMs<17.4){
+    if(++fastFrames>=300){fastFrames=0;
+      var wantR=pixelRatioFor();
+      if(renderer.getPixelRatio()<wantR-0.01){
+        renderer.setPixelRatio(Math.min(wantR,renderer.getPixelRatio()+0.07));
+        lastViewW=0;lastViewH=0;onResize();
+      }
+    }
+  }else fastFrames=0;
   if(costMs>0&&costMs<500){
     frameMsAvg=frameMsAvg*0.82+costMs*0.18;
     if(++qualityFrames>=24){
@@ -18779,10 +18876,10 @@ function animate(){
         for(var ji=0;ji<jumps;ji++){
         if(isSmooth()&&qualityStep<6){
           qualityStep++;
-          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.68:0.72));
+          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.78:0.9));
           else if(qualityStep===2){npcEvery=5;fxEvery=6;paradeEvery=4;dnEvery=18;}
           else if(qualityStep===3){
-            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.58:0.62));
+            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.68:0.8));
             npcs.forEach(function(n){
               if((n.roaming&&["nurse","suit"].indexOf(n.kind)>=0)||n.name==="老奶奶"){
                 n.qualityHidden=true;n.human.g.visible=false;
@@ -18795,7 +18892,7 @@ function animate(){
               if(n.roaming&&n.extraVisitor){n.qualityHidden=true;n.human.g.visible=false;}
             });
           }
-          else if(qualityStep===5)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),0.52));
+          else if(qualityStep===5)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.6:0.72));
           else if(qualityStep===6)renderCapMs=25; /* 最後手段：穩定約 30~40fps，不再忽快忽慢 */
           lastViewW=0;lastViewH=0;onResize();
         }else if(!isSmooth()&&qualityStep<6){
