@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.13</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.14</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.13</div>
+    <div id="verTag">新版 v7.14</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -24066,6 +24066,30 @@ function init(){
   else window.addEventListener("notice-accepted",beginBuild,{once:true});
 }
 setTimeout(init,30);
+</script>
+<script>
+/* 維護模式（與創作者後台同步）：後台開啟維護時，分享版與 GitHub 版
+   一打開就全屏顯示「廟宇維護中」擋住開始參拜；後台關閉後由小助理
+   同步移除此段，恢復正常遊戲。 */
+(function(){
+  var maintMsg="廟宇整理中，請稍後再來參拜。";
+  var ov=document.createElement("div");
+  ov.id="maintOverlay";
+  ov.setAttribute("role","alert");
+  ov.style.cssText="position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:rgba(26,15,10,.96);color:#f7ecd4;font-family:inherit";
+  ov.innerHTML="<div style='font-size:30px;font-weight:900;color:#f3d9a4;letter-spacing:.12em'>廟宇維護中</div>"+
+    "<div style='font-size:18px;line-height:1.7;max-width:420px'>"+maintMsg+"</div>"+
+    "<div style='font-size:14px;color:#c9b18a'>請稍後再來參拜，願您平安順心。</div>";
+  document.body.appendChild(ov);
+  function lockStart(){
+    var bs=document.getElementById("btnStart");
+    if(bs){bs.disabled=true;bs.textContent=maintMsg;}
+    if(!document.body.contains(ov))document.body.appendChild(ov);
+    ov.style.display="flex";
+  }
+  lockStart();
+  setInterval(lockStart,800);
+})();
 </script>
 </body>
 </html>
