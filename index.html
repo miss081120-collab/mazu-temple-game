@@ -207,7 +207,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.30</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.31</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -236,7 +236,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.30</div>
+    <div id="verTag">新版 v7.31</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -5394,7 +5394,7 @@ function initAudio(){
 }
 /* 任何點按／按鍵／回前景都把音訊喚醒，音樂音效不會無聲消失 */
 ["pointerdown","pointerup","click","touchstart","touchend","keydown"].forEach(function(ev){
-  document.addEventListener(ev,function(){initAudio();ensureAudio(true);},{passive:true,capture:true});
+  document.addEventListener(ev,function(){initAudio();ensureAudio(true);unlockSpeech();},{passive:true,capture:true});
 });
 document.addEventListener("visibilitychange",function(){if(!document.hidden){initAudio();ensureAudio(true);}});
 window.addEventListener("pageshow",function(){initAudio();});
@@ -18109,13 +18109,27 @@ function updateParade(dt,t){
 }
 /* 香客對話說話：點香客不只跳對話框，還用中文語音把台詞說出來。
    聲音依人物調整：小孩高一點、老人慢一點、男聲低一點、女聲柔一點；
-   說話時背景音樂輕輕退後，說完自動回來。音樂關閉時不說話。
+   說話時背景音樂輕輕退後，說完自動回來。說話與音樂開關分開：
+   音樂關掉只關音樂，香客與步驟提示照常說話（v7.31 修復說話消失）。
    裝置沒有中文語音時退回原本的輕鈴聲，對話框照常顯示。 */
-var _talkDuckTimer=null,_speechKind="";
-function speakText(text,pitch,rate,kind){
-  if(!("speechSynthesis" in window)||!musicOn||!text)return false;
+var _talkDuckTimer=null,_speechKind="",_currentUtterance=null,_speechUnlocked=false,_speakSeq=0;
+/* 手機瀏覽器（尤其 iOS）只認使用者手勢裡的第一次 speak()，
+   之後非手勢觸發的步驟提示才唸得出來。第一次點按先送一句
+   無聲的，讓語音引擎解鎖，後面香客／步驟說話才不會被擋掉。 */
+function unlockSpeech(){
+  if(_speechUnlocked||!("speechSynthesis" in window))return;
+  _speechUnlocked=true;
   try{
-    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(" ");
+    u.lang="zh-TW";u.volume=0;
+    _currentUtterance=u;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakText(text,pitch,rate,kind){
+  if(!("speechSynthesis" in window)||!text)return false;
+  try{
+    var seq=++_speakSeq;
     _speechKind=kind||"";
     var u=new SpeechSynthesisUtterance(text);
     u.lang="zh-TW";u.volume=1;u.pitch=pitch;u.rate=rate;
@@ -18123,17 +18137,35 @@ function speakText(text,pitch,rate,kind){
     var zh=voices.filter(function(v){return /^zh/i.test(v.lang||"");});
     var pick=zh.filter(function(v){return /TW|Taiwan|Mei-Jia|Ting|Hsiao|Yating|Zhiwei/i.test((v.lang||"")+" "+(v.name||""));})[0]||zh[0];
     if(pick)u.voice=pick;
+    /* 留住參照，避免 Chrome 把還沒唸完的句子回收掉、唸到一半消失 */
+    _currentUtterance=u;
     if(_talkDuckTimer)clearInterval(_talkDuckTimer);
     duckMusic(0.85);
     _talkDuckTimer=setInterval(function(){
-      if(speechSynthesis.speaking)duckMusic(0.85);
-      else{clearInterval(_talkDuckTimer);_talkDuckTimer=null;_speechKind="";}
+      if(seq!==_speakSeq)return;
+      if(speechSynthesis.speaking){
+        duckMusic(0.85);
+        /* Chrome 唸久了會自己暫停，定期 resume 讓它唸完 */
+        try{speechSynthesis.resume();}catch(e){}
+      }else{clearInterval(_talkDuckTimer);_talkDuckTimer=null;_speechKind="";}
     },700);
     u.onend=u.onerror=function(){
+      if(seq!==_speakSeq)return; /* 被下一句取消的舊句子不清除新狀態 */
       if(_talkDuckTimer){clearInterval(_talkDuckTimer);_talkDuckTimer=null;}
       _speechKind="";
     };
-    speechSynthesis.speak(u);
+    var doSpeak=function(){
+      if(seq!==_speakSeq)return;
+      try{speechSynthesis.resume();}catch(e){} /* 引擎若停在 paused 先喚醒 */
+      speechSynthesis.speak(u);
+    };
+    if(speechSynthesis.speaking||speechSynthesis.pending){
+      /* cancel() 後同一瞬間 speak() 會被 Chrome／iOS 把新句子一起吞掉，
+         說話就整個不見——先取消、隔一小下再唸；沒在唸時直接唸，
+         保留點按手勢當下觸發。 */
+      speechSynthesis.cancel();
+      setTimeout(doSpeak,90);
+    }else doSpeak();
     return true;
   }catch(e){return false;}
 }
@@ -18151,19 +18183,20 @@ function speakLine(npc,line){
 /* 步驟提示說話：下方按鍵換成下一步提示時，用溫柔女聲唸出來，
    玩家不用一直盯著字看也知道流程。同一句不重複唸、提示快速跳動
    時等穩定才唸，香客正在說話時先等他說完，不互相打斷。 */
-var _lastStepSpoken="",_stepSpeakTimer=null,_pendingStepLabel="";
+var _lastStepSpoken="",_stepSpeakTimer=null,_pendingStepLabel="",_stepWaitCount=0;
 function speakStepPrompt(label){
   if(!label||label===_lastStepSpoken)return;
-  _pendingStepLabel=label;
+  _pendingStepLabel=label;_stepWaitCount=0;
   if(_stepSpeakTimer)clearTimeout(_stepSpeakTimer);
   _stepSpeakTimer=setTimeout(function trySpeak(){
     _stepSpeakTimer=null;
     if(_pendingStepLabel!==label||label===_lastStepSpoken)return;
-    if("speechSynthesis" in window&&speechSynthesis.speaking&&_speechKind==="npc"){
-      _stepSpeakTimer=setTimeout(trySpeak,800);return; /* 等香客說完 */
+    if("speechSynthesis" in window&&speechSynthesis.speaking&&_speechKind==="npc"&&_stepWaitCount<12){
+      _stepWaitCount++;
+      _stepSpeakTimer=setTimeout(trySpeak,800);return; /* 等香客說完（最多等約10秒，引擎卡住也不永遠不唸） */
     }
-    _lastStepSpoken=label;
-    speakText(label,1.08,0.98,"step");
+    /* 真的唸出去了才記住，唸失敗下次還能再試，不會一句就永遠消失 */
+    if(speakText(label,1.08,0.98,"step"))_lastStepSpoken=label;
   },900);
 }
 if("speechSynthesis" in window){
@@ -18294,7 +18327,7 @@ function setupControls(){
     this.classList.toggle("off",!G.musicOn);
     this.setAttribute("aria-label",G.musicOn?"音樂開，點按關閉":"音樂關，點按開啟");
     if(musicGain&&AC){_musicGainTarget=G.musicOn?MUSIC_LEVEL:0;musicGain.gain.cancelScheduledValues(AC.currentTime);musicGain.gain.setValueAtTime(musicGain.gain.value,AC.currentTime);musicGain.gain.linearRampToValueAtTime(G.musicOn?MUSIC_LEVEL:0,AC.currentTime+0.4);}
-    if(!G.musicOn&&"speechSynthesis" in window)try{speechSynthesis.cancel();}catch(e){}
+    /* 音樂開關只管音樂，不取消香客／步驟說話 */
     toast(G.musicOn?"柔和古風音樂開啟。":"音樂關閉。",1800);
   });
   $("btnZoomOut").addEventListener("click",function(){camDist=Math.min(16.5,camDist*1.18);});
