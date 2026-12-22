@@ -208,7 +208,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.35</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.38</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -237,7 +237,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.35</div>
+    <div id="verTag">新版 v7.38</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -6198,7 +6198,7 @@ var ladderNPC=null,ladderGroup=null,rampRailMat=null;
 var SEATS=[],seatProxies=[]; /* 可點坐的涼亭／長椅座位 */
 var poolWater=null,shuwenPaperMesh=null,heldShuwen=null,qianTube=null,qianTubes=[],jiaoMeshes=[],miaogongNPC=null,shoujingNPC=null;
 var qianCabinetHighlight=null,qianCabinetPaper=null,qianPaperCanvas=null,qianPaperTex=null;
-var JIAO_RACK={x:2.9,z:-10.15,frontX:2.9,frontZ:-9.3};
+var JIAO_RACK={x:2.5,z:-10.15,frontX:2.5,frontZ:-9.3}; /* 筊杯架靠供桌一點，右邊留通道去光明燈牆，不再封死卡住 */
 var QIAN_CABINET={x:-8.4,z:-10.6,frontX:-7.15,frontZ:-10.6}; /* 籤詩櫃靠殿內左側牆壁（西牆），櫃面朝殿內 */
 var jiaoRackPairs=[],jiaoRackTaken=0,jiaoStaffNPC=null;
 function setJiaoRackTaken(delta){
@@ -8295,7 +8295,7 @@ function buildTemple(){
       window.__cushionRings[idx]=ring;
     });
   })();
-  colliders.push({x:-1.7,z:-10.55,r:0.66,h:1.45},{x:0,z:-10.55,r:0.66,h:1.45},{x:1.7,z:-10.55,r:0.66,h:1.45});
+  colliders.push({x:-1.7,z:-10.55,r:0.66,h:1.45,hw:0.85,hd:0.55},{x:0,z:-10.55,r:0.66,h:1.45,hw:0.85,hd:0.55},{x:1.7,z:-10.55,r:0.66,h:1.45,hw:0.85,hd:0.55});
 }
 function makeLantern(x,y,z){
   var g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
@@ -10937,7 +10937,7 @@ function buildBellDrum(){
   cyl(0.04,0.04,0.22,0x5d4030,0,0.08,0,templeBell,8,0.85);
   var bellSign2=textPlane("鐘",0.44,0.44,"#8f1d22","#f6d98a",110,false);
   bellSign2.position.set(0,2.62,0.14);bg.add(bellSign2);
-  colliders.push({x:-7.35,z:-6.7,r:0.95,h:3.1});
+  colliders.push({x:-7.35,z:-6.7,r:0.95,h:3.1,hw:0.42,hd:1.02});
   /* ---- 鼓架（右） ---- */
   var dg=new THREE.Group();dg.position.set(7.35,0.36,-6.7);dg.rotation.y=-Math.PI/2;scene.add(dg);
   [-0.78,0.78].forEach(function(x){
@@ -10993,7 +10993,7 @@ function buildBellDrum(){
   });
   var drumSign=textPlane("鼓",0.44,0.44,"#8f1d22","#f6d98a",110,false);
   drumSign.position.set(0,2.62,0.14);dg.add(drumSign);
-  colliders.push({x:7.35,z:-6.7,r:0.95,h:3.1});
+  colliders.push({x:7.35,z:-6.7,r:0.95,h:3.1,hw:0.42,hd:1.02});
 }
 
 /* ================= 廟外高空煙火 =================
@@ -12539,7 +12539,7 @@ function buildJiaoRack(){
     });
     jiaoRackPairs.push(pair);
   }
-  colliders.push({x:JIAO_RACK.x,z:JIAO_RACK.z,r:0.62,h:1.2});
+  colliders.push({x:JIAO_RACK.x,z:JIAO_RACK.z,r:0.62,h:1.2,hw:0.6,hd:0.32});
 }
 function buildShuwenDesk(){
   var g=new THREE.Group();g.position.set(4.7,0.36,-9.9);scene.add(g);
@@ -12561,7 +12561,7 @@ function buildShuwenDesk(){
   box(0.13,0.07,0.13,0x6b3a24,0.34,1.02,0.26,g,0.65);
   cyl(0.035,0.045,0.09,0x8a5a3a,0.34,1.1,0.26,g,12,0.6);
   sph(0.045,0xd4a44a,0.34,1.17,0.26,g,1,0.85,1,0.4);
-  colliders.push({x:4.7,z:-9.9,r:0.98,h:1.5});
+  colliders.push({x:4.7,z:-9.9,r:0.98,h:1.5,hw:0.92,hd:0.52});
 }
 function buildXiaoren(){
   var g=new THREE.Group();g.position.set(-10.8,0,8.6);g.rotation.y=Math.PI/2;scene.add(g);
@@ -15066,62 +15066,64 @@ function createNPCs(){
     /* 左右經桌＋椅子：先建傢俱，師兄師姊再坐上去使用 */
     var chantFurn=new THREE.Group();chantFurn.position.y=0.36;scene.add(chantFurn);
     [-1,1].forEach(function(sd){
-      var tx=sd*5.55; /* 經桌在椅子前方（靠殿中央那側） */
-      box(0.64,0.07,3.0,0x6b3a24,tx,0.72,-7.8,chantFurn,0.7);          /* 桌面 */
-      box(0.58,0.03,2.86,0x8f1d22,tx,0.77,-7.8,chantFurn,0.8);        /* 紅桌布 */
-      box(0.03,0.03,2.86,0xd4a44a,tx-sd*0.3,0.77,-7.8,chantFurn,0.5); /* 金邊 */
-      box(0.05,0.36,2.8,0x7e2a1e,tx-sd*0.27,0.5,-7.8,chantFurn,0.75); /* 桌圍 */
-      box(0.055,0.04,2.8,0xd4a44a,tx-sd*0.285,0.66,-7.8,chantFurn,0.5);
-      [-9.15,-7.8,-6.45].forEach(function(lz){
+      var tx=sd*5.0; /* 經桌在椅子前方（靠殿中央那側）；整排往中央移、縮短，
+         椅背與鐘鼓架之間留一條走道，經桌南端與正面牆之間也留得過人，
+         去光明燈牆／籤詩櫃繞得過去，不再被經桌封死卡住（v7.38） */
+      box(0.64,0.07,2.7,0x6b3a24,tx,0.72,-8.0,chantFurn,0.7);          /* 桌面 */
+      box(0.58,0.03,2.56,0x8f1d22,tx,0.77,-8.0,chantFurn,0.8);        /* 紅桌布 */
+      box(0.03,0.03,2.56,0xd4a44a,tx-sd*0.3,0.77,-8.0,chantFurn,0.5); /* 金邊 */
+      box(0.05,0.36,2.5,0x7e2a1e,tx-sd*0.27,0.5,-8.0,chantFurn,0.75); /* 桌圍 */
+      box(0.055,0.04,2.5,0xd4a44a,tx-sd*0.285,0.66,-8.0,chantFurn,0.5);
+      [-9.2,-8.0,-6.8].forEach(function(lz){
         box(0.09,0.7,0.09,0x5d2a16,tx-0.24,0.35,lz,chantFurn,0.8);
         box(0.09,0.7,0.09,0x5d2a16,tx+0.24,0.35,lz,chantFurn,0.8);
       });
-      box(0.5,0.04,2.7,0x5d2a16,tx,0.16,-7.8,chantFurn,0.85);         /* 下層板 */
-      [-8.95,-7.8,-6.65].forEach(function(cz,ci){
+      box(0.5,0.04,2.4,0x5d2a16,tx,0.16,-8.0,chantFurn,0.85);         /* 下層板 */
+      [-9.0,-7.95,-6.9].forEach(function(cz,ci){
         /* 椅子：紅椅墊、木椅背，椅背在外側，坐著面朝經桌與對班 */
-        var chx=sd*6.22;
+        var chx=sd*5.67;
         box(0.54,0.05,0.54,0x6b3a24,chx,0.4,cz,chantFurn,0.75);
         box(0.5,0.07,0.5,0x8f1d22,chx,0.45,cz,chantFurn,0.85);
         [[-0.21,-0.21],[0.21,-0.21],[-0.21,0.21],[0.21,0.21]].forEach(function(pt){
           box(0.07,0.4,0.07,0x5d2a16,chx+pt[0],0.2,cz+pt[1],chantFurn,0.8);
         });
-        box(0.07,0.62,0.07,0x5d2a16,sd*6.47,0.72,cz-0.21,chantFurn,0.8);
-        box(0.07,0.62,0.07,0x5d2a16,sd*6.47,0.72,cz+0.21,chantFurn,0.8);
-        box(0.06,0.12,0.52,0x6b3a24,sd*6.47,1.0,cz,chantFurn,0.75);   /* 椅背上橫 */
-        box(0.05,0.09,0.44,0x6b3a24,sd*6.47,0.78,cz,chantFurn,0.75);
-        box(0.04,0.34,0.12,0x8f1d22,sd*6.47,0.82,cz,chantFurn,0.8);   /* 椅背中板 */
+        box(0.07,0.62,0.07,0x5d2a16,sd*5.92,0.72,cz-0.21,chantFurn,0.8);
+        box(0.07,0.62,0.07,0x5d2a16,sd*5.92,0.72,cz+0.21,chantFurn,0.8);
+        box(0.06,0.12,0.52,0x6b3a24,sd*5.92,1.0,cz,chantFurn,0.75);   /* 椅背上橫 */
+        box(0.05,0.09,0.44,0x6b3a24,sd*5.92,0.78,cz,chantFurn,0.75);
+        box(0.04,0.34,0.12,0x8f1d22,sd*5.92,0.82,cz,chantFurn,0.8);   /* 椅背中板 */
         /* 桌上每位一份：茶杯＋疊好的經書，誦經中途可喝茶翻經 */
-        cyl(0.045,0.035,0.06,0xf6f0e2,sd*5.38,0.815,cz+0.34,chantFurn,10,0.4);
-        cyl(0.038,0.038,0.012,0xc98a3e,sd*5.38,0.84,cz+0.34,chantFurn,10,0.35);
+        cyl(0.045,0.035,0.06,0xf6f0e2,sd*4.83,0.815,cz+0.34,chantFurn,10,0.4);
+        cyl(0.038,0.038,0.012,0xc98a3e,sd*4.83,0.84,cz+0.34,chantFurn,10,0.35);
         if(!(sd<0&&ci===0)){ /* 維那那份經書位置放木魚 */
-          var bk1=box(0.3,0.035,0.42,0x7e2a22,sd*5.5,0.805,cz-0.36,chantFurn,0.75);
+          var bk1=box(0.3,0.035,0.42,0x7e2a22,sd*4.95,0.805,cz-0.36,chantFurn,0.75);
           bk1.rotation.y=sd*0.06;
-          var bk2=box(0.27,0.028,0.39,0xf6ecd2,sd*5.5,0.832,cz-0.36,chantFurn,0.9);
+          var bk2=box(0.27,0.028,0.39,0xf6ecd2,sd*4.95,0.832,cz-0.36,chantFurn,0.9);
           bk2.rotation.y=sd*0.06;
         }
       });
       /* 玩家走近經桌會被擋住，不穿桌椅、不與誦經團重疊 */
-      colliders.push({x:sd*5.9,z:-8.55,r:0.78,h:1.1},{x:sd*5.9,z:-7.05,r:0.78,h:1.1});
+      colliders.push({x:sd*5.33,z:-8.65,r:0.72,h:1.1,hw:0.60,hd:0.68},{x:sd*5.33,z:-7.35,r:0.72,h:1.1,hw:0.60,hd:0.68});
     });
     /* 木魚放在左邊經桌維那師姊面前，紅木魚＋槌 */
-    sph(0.14,0x8a4a2a,-5.55,0.9,-8.95,chantFurn,1.15,0.82,1,0.55);
-    box(0.22,0.025,0.03,0x3a2410,-5.42,0.93,-8.95,chantFurn,0.8); /* 木魚口朝維那 */
-    var mallet=cyl(0.012,0.012,0.3,0x8a5a3a,-5.38,0.84,-8.62,chantFurn,8,0.8);
+    sph(0.14,0x8a4a2a,-5.0,0.9,-9.0,chantFurn,1.15,0.82,1,0.55);
+    box(0.22,0.025,0.03,0x3a2410,-4.87,0.93,-9.0,chantFurn,0.8); /* 木魚口朝維那 */
+    var mallet=cyl(0.012,0.012,0.3,0x8a5a3a,-4.83,0.84,-8.67,chantFurn,8,0.8);
     mallet.rotation.z=1.15;mallet.rotation.x=0.3;
-    sph(0.032,0xc95a3a,-5.5,0.87,-8.58,chantFurn,1,1,1,0.7);
+    sph(0.032,0xc95a3a,-4.95,0.87,-8.63,chantFurn,1,1,1,0.7);
     /* 小磬放在右邊經桌悅眾師姊面前，紅墊托著 */
-    cyl(0.13,0.15,0.05,0x8f1d22,5.55,0.81,-8.95,chantFurn,14,0.85);
-    sph(0.11,0xd4a44a,5.55,0.88,-8.95,chantFurn,1,0.62,1,0.35);
+    cyl(0.13,0.15,0.05,0x8f1d22,5.0,0.81,-9.0,chantFurn,14,0.85);
+    sph(0.11,0xd4a44a,5.0,0.88,-9.0,chantFurn,1,0.62,1,0.35);
     chantFurn.traverse(function(o){if(o.isMesh)o.castShadow=false;});
     mergeRigidParts(chantFurn); /* 桌椅幾十件合成少數網格，不拖慢畫面 */
     freezeLeaves(chantFurn);
     var chantDefs=[
-      {base:1,name:"維那師姊",role:"muyu",x:-6.15,z:-8.95,ry:Math.PI/2,h:1.6,top:0x3a3f4a,skin:0xf0bd94},
-      {base:1,name:"誦經團師姊",role:"member",x:-6.15,z:-7.8,ry:Math.PI/2,h:1.58,top:0x4a3a2e,skin:0xf2c49b},
-      {base:3,name:"誦經團師姊",role:"member",x:-6.15,z:-6.65,ry:Math.PI/2,h:1.52,top:0x2e3a4a,skin:0xeab98f},
-      {base:1,name:"悅眾師姊",role:"yinqing",x:6.15,z:-8.95,ry:-Math.PI/2,h:1.62,top:0x3a3f4a,skin:0xf4c79f},
-      {base:0,name:"誦經團師兄",role:"member",x:6.15,z:-7.8,ry:-Math.PI/2,h:1.7,top:0x4a3a2e,skin:0xeab98f},
-      {base:1,name:"誦經團師姊",role:"member",x:6.15,z:-6.65,ry:-Math.PI/2,h:1.6,top:0x2e3a4a,skin:0xf0bd94}
+      {base:1,name:"維那師姊",role:"muyu",x:-5.6,z:-9.0,ry:Math.PI/2,h:1.6,top:0x3a3f4a,skin:0xf0bd94},
+      {base:1,name:"誦經團師姊",role:"member",x:-5.6,z:-7.95,ry:Math.PI/2,h:1.58,top:0x4a3a2e,skin:0xf2c49b},
+      {base:3,name:"誦經團師姊",role:"member",x:-5.6,z:-6.9,ry:Math.PI/2,h:1.52,top:0x2e3a4a,skin:0xeab98f},
+      {base:1,name:"悅眾師姊",role:"yinqing",x:5.6,z:-9.0,ry:-Math.PI/2,h:1.62,top:0x3a3f4a,skin:0xf4c79f},
+      {base:0,name:"誦經團師兄",role:"member",x:5.6,z:-7.95,ry:-Math.PI/2,h:1.7,top:0x4a3a2e,skin:0xeab98f},
+      {base:1,name:"誦經團師姊",role:"member",x:5.6,z:-6.9,ry:-Math.PI/2,h:1.6,top:0x2e3a4a,skin:0xf0bd94}
     ];
     chantDefs.forEach(function(d,ci){
       var cfg=Object.assign({},CHAR_TYPES[d.base],
@@ -15492,11 +15494,137 @@ function faceToward(x,z,instant){
   if(instant){player.heading=target;player.human.g.rotation.y=target;}
   else player.faceTarget=target;
 }
+/* 自動前往繞路（v7.37）：先在地面格子上找一條繞開桌椅／香爐／
+   櫃子的路再走，不再直線硬擠、卡在經桌與疏文桌之間繞不過去。 */
+function pathBlockedAt(x,z,margin,ignoreStairs){
+  if(x<-14.2||x>14.2||z<-13.7||z>(x>5.2?25.9:19.6))return true;
+  if(z<-5.15&&z>-5.95&&Math.abs(x)>2.45)return true; /* 正面牆只留門洞 */
+  if(z<=-5.5&&(x<-8.45||x>8.45))return true; /* 殿內左右牆 */
+  if(z<-11.25&&Math.abs(x)<5.9)return true; /* 神壇平台 */
+  if(Math.abs(x)<2.75&&z<-9.82&&z>-11.4)return true; /* 供桌後小縫 */
+  for(var i=0;i<colliders.length;i++){
+    var c=colliders[i];
+    if(ignoreStairs&&c.stairs)continue;
+    if(colliderBlockedAt(c,x,z,margin))return true;
+  }
+  return false;
+}
+function colliderBlockedAt(c,x,z,margin){
+  if(c.hw){ /* 長方形桌椅用實際桌面大小算，不用大圓圈封死通道 */
+    var bx=Math.max(Math.abs(x-c.x)-c.hw,0);
+    var bz=Math.max(Math.abs(z-c.z)-c.hd,0);
+    return bx*bx+bz*bz<margin*margin;
+  }
+  var dx=x-c.x,dz=z-c.z,min=c.r+margin;
+  return dx*dx+dz*dz<min*min;
+}
+function findPath(sx,sz,tx,tz){
+  if(Math.hypot(tx-sx,tz-sz)<0.6)return [{x:tx,z:tz,path:true}];
+  var step=0.3,x0=-14.25,z0=-13.8,nx=96,nz=134;
+  var ignoreStairs=inTiangongStairs(sx,sz)||inTiangongStairs(tx,tz);
+  var blocked=new Uint8Array(nx*nz);
+  for(var gz=0;gz<nz;gz++)for(var gx=0;gx<nx;gx++){
+    var wx=x0+gx*step,wz=z0+gz*step;
+    if(wx<-14.2||wx>14.2||wz<-13.7||wz>(wx>5.2?25.9:19.6)||
+       (wz<-5.15&&wz>-5.95&&Math.abs(wx)>2.45)||
+       (wz<=-5.5&&(wx<-8.45||wx>8.45))||
+       (wz<-11.25&&Math.abs(wx)<5.9)||
+       (Math.abs(wx)<2.75&&wz<-9.82&&wz>-11.4))blocked[gz*nx+gx]=1;
+  }
+  /* 只標記每個物品附近的格子，找路不拖慢手機 */
+  colliders.forEach(function(c){
+    if(ignoreStairs&&c.stairs)return;
+    var rx=(c.hw||c.r)+0.30,rz=(c.hd||c.r)+0.30;
+    var gx1=Math.max(0,Math.floor((c.x-rx-x0)/step)),gx2=Math.min(nx-1,Math.ceil((c.x+rx-x0)/step));
+    var gz1=Math.max(0,Math.floor((c.z-rz-z0)/step)),gz2=Math.min(nz-1,Math.ceil((c.z+rz-z0)/step));
+    for(var gz=gz1;gz<=gz2;gz++)for(var gx=gx1;gx<=gx2;gx++)
+      if(colliderBlockedAt(c,x0+gx*step,z0+gz*step,0.30))blocked[gz*nx+gx]=1;
+  });
+  function cellOf(x,z){
+    return [Math.max(0,Math.min(nx-1,Math.round((x-x0)/step))),
+            Math.max(0,Math.min(nz-1,Math.round((z-z0)/step)))];
+  }
+  function nearestFree(c){
+    if(!blocked[c[1]*nx+c[0]])return c;
+    for(var r=1;r<=14;r++)
+      for(var dz=-r;dz<=r;dz++)for(var dx=-r;dx<=r;dx++){
+        if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+        var gx=c[0]+dx,gz=c[1]+dz;
+        if(gx<0||gz<0||gx>=nx||gz>=nz)continue;
+        if(!blocked[gz*nx+gx])return [gx,gz];
+      }
+    return null;
+  }
+  var sc=nearestFree(cellOf(sx,sz)),tc=nearestFree(cellOf(tx,tz));
+  if(!sc||!tc)return null;
+  var start=sc[1]*nx+sc[0],goal=tc[1]*nx+tc[0];
+  var gScore=new Float32Array(nx*nz).fill(1e9);
+  var fScore=new Float32Array(nx*nz).fill(1e9);
+  var came=new Int32Array(nx*nz).fill(-1);
+  var closed=new Uint8Array(nx*nz);
+  function heur(i){var dx=(i%nx)-tc[0],dz=((i/nx)|0)-tc[1];return Math.hypot(dx,dz);}
+  var heap=[start];gScore[start]=0;fScore[start]=heur(start);
+  function heapPush(v){
+    heap.push(v);var i=heap.length-1;
+    while(i>0){var par=(i-1)>>1;if(fScore[heap[par]]<=fScore[heap[i]])break;
+      var tmp=heap[par];heap[par]=heap[i];heap[i]=tmp;i=par;}
+  }
+  function heapPop(){
+    var top=heap[0],last=heap.pop();
+    if(heap.length){heap[0]=last;var i=0;
+      for(;;){var l=i*2+1,r=l+1,m=i;
+        if(l<heap.length&&fScore[heap[l]]<fScore[heap[m]])m=l;
+        if(r<heap.length&&fScore[heap[r]]<fScore[heap[m]])m=r;
+        if(m===i)break;var tmp=heap[m];heap[m]=heap[i];heap[i]=tmp;i=m;}}
+    return top;
+  }
+  var dirs=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+  var found=false;
+  while(heap.length){
+    var cur=heapPop();
+    if(cur===goal){found=true;break;}
+    if(closed[cur])continue;closed[cur]=1;
+    var cx=cur%nx,cz=(cur/nx)|0;
+    for(var d=0;d<8;d++){
+      var gx=cx+dirs[d][0],gz=cz+dirs[d][1];
+      if(gx<0||gz<0||gx>=nx||gz>=nz)continue;
+      var ni=gz*nx+gx;
+      if(blocked[ni]||closed[ni])continue;
+      if(d>=4&&(blocked[cz*nx+gx]||blocked[gz*nx+cx]))continue; /* 不切牆角 */
+      var ng=gScore[cur]+dirs[d][2];
+      if(ng<gScore[ni]){gScore[ni]=ng;fScore[ni]=ng+heur(ni);came[ni]=cur;heapPush(ni);}
+    }
+  }
+  if(!found&&gScore[goal]>=1e9)return null;
+  var cells=[],cur2=goal;
+  while(cur2!==-1){cells.push(cur2);if(cur2===start)break;cur2=came[cur2];}
+  cells.reverse();
+  var pts=cells.map(function(i){return {x:x0+(i%nx)*step,z:z0+((i/nx)|0)*step};});
+  pts.push({x:tx,z:tz});
+  /* 拉直路線：看得見的遠點直接走，少繞格子鋸齒 */
+  function los(ax,az,bx,bz){
+    var dist=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(dist/0.12));
+    for(var i=1;i<n;i++){
+      var t=i/n;
+      if(t*dist<0.45||(1-t)*dist<0.45)continue; /* 起訖站位本身貼著設施不算擋 */
+      if(pathBlockedAt(ax+(bx-ax)*t,az+(bz-az)*t,0.28,ignoreStairs))return false;
+    }
+    return true;
+  }
+  var out=[],ax=sx,az=sz,idx=0;
+  while(idx<pts.length){
+    var far=idx;
+    while(far+1<pts.length&&los(ax,az,pts[far+1].x,pts[far+1].z))far++;
+    out.push({x:pts[far].x,z:pts[far].z,path:true});
+    ax=pts[far].x;az=pts[far].z;idx=far+1;
+  }
+  return out;
+}
 function walkTo(x,z,done){
   if(camRestView){camRestView=false;camFlyT=1.8;} /* 點地面／前往某處，鏡頭飛回主角 */
   if(!player){if(done)done();return;}
   var p=player.human.g.position;
-  autoQueue=[];
+  var anchors=[];
   var pIn=p.z<-5.5,tIn=z<-5.5,exitZ=null;
   /* 站在天公爐整圈階梯上離開：朝目標方向走下階梯，不穿爐身 */
   if(inTiangongStairs(p.x,p.z)&&!inTiangongStairs(x,z)){
@@ -15508,20 +15636,20 @@ function walkTo(x,z,done){
     var aSteps=Math.max(1,Math.ceil(Math.abs(aDiff)/0.5));
     for(var ai=1;ai<aSteps;ai++){
       var aa=a0+aDiff*ai/aSteps;
-      autoQueue.push({x:Math.cos(aa)*2.45,z:-1.2+Math.sin(aa)*2.45}); /* 繞爐走石柱燈內側，不撞柱卡住 */
+      anchors.push({x:Math.cos(aa)*2.45,z:-1.2+Math.sin(aa)*2.45}); /* 繞爐走石柱燈內側，不撞柱卡住 */
     }
-    if(tIn){autoQueue.push({x:0,z:-4.5});exitZ=-4.5;}
+    if(tIn){anchors.push({x:0,z:-4.5});exitZ=-4.5;}
     else{
       exitZ=-1.2+Math.sin(exitAng)*3.6;
-      autoQueue.push({x:Math.cos(exitAng)*3.6,z:exitZ});
+      anchors.push({x:Math.cos(exitAng)*3.6,z:exitZ});
     }
   }
   /* 跨越廟門時先走門洞，避免穿牆 */
   if(pIn!==tIn){
-    if(pIn){autoQueue.push({x:0,z:-6.6});autoQueue.push({x:0,z:-4.2});}
+    if(pIn){anchors.push({x:0,z:-6.6});anchors.push({x:0,z:-4.2});}
     else{
-      if(exitZ===null||exitZ>-4.2)autoQueue.push({x:0,z:-4.2});
-      autoQueue.push({x:0,z:-6.6});
+      if(exitZ===null||exitZ>-4.2)anchors.push({x:0,z:-4.2});
+      anchors.push({x:0,z:-6.6});
     }
   }
   if(inTiangongStairs(x,z)&&!inTiangongStairs(p.x,p.z)){
@@ -15530,14 +15658,24 @@ function walkTo(x,z,done){
     var tr=Math.hypot(x,z+1.2)||1;
     var ax=x/tr*3.75,az=-1.2+(z+1.2)/tr*3.75;
     if(pIn){/* 從殿內出來已先走門洞，再沿爐外走到該邊階腳 */}
-    else if(az<-3.2&&p.z>-3.2)autoQueue.push({x:p.x>=0?3.9:-3.9,z:-3.2}); /* 站爐後邊：繞側邊走廊到爐後 */
+    else if(az<-3.2&&p.z>-3.2)anchors.push({x:p.x>=0?3.9:-3.9,z:-3.2}); /* 站爐後邊：繞側邊走廊到爐後 */
     else if(Math.hypot(p.x-ax,p.z-az)>4.5&&ax*p.x<0){
-      autoQueue.push({x:0,z:2.7}); /* 站位在對面：繞南側廟埕過去 */
-      autoQueue.push({x:ax<0?-4.35:4.35,z:0.6});
+      anchors.push({x:0,z:2.7}); /* 站位在對面：繞南側廟埕過去 */
+      anchors.push({x:ax<0?-4.35:4.35,z:0.6});
     }
-    autoQueue.push({x:ax,z:az});
+    anchors.push({x:ax,z:az});
   }
-  autoQueue.push({x:x,z:z});
+  anchors.push({x:x,z:z});
+  /* 每一段都先找繞路路線，接起來走；找不到才直線走 */
+  var q=[],cx2=p.x,cz2=p.z;
+  anchors.forEach(function(a){
+    var segPath=null;
+    try{segPath=findPath(cx2,cz2,a.x,a.z);}catch(e){}
+    if(segPath&&segPath.length)q=q.concat(segPath);
+    else q.push({x:a.x,z:a.z});
+    cx2=a.x;cz2=a.z;
+  });
+  autoQueue=q;autoProg.t=null;autoProg.replans=0;
   autoDone=done||null;
 }
 function cancelAutoWalk(){autoQueue=[];autoDone=null;autoProg.t=null;}
@@ -15554,15 +15692,30 @@ function resolveCollisions(pos){
   /* 供桌與寶座之間不可進入：站位永遠在供桌前方地面，
      與供桌保持距離，不卡進桌後小縫 */
   if(Math.abs(pos.x)<2.75&&pos.z<-9.82&&pos.z>-11.4)pos.z=-9.82;
-  for(var i=0;i<colliders.length;i++){
-    var c=colliders[i];
-    if(c.stairs&&inTiangongStairs(pos.x,pos.z))continue; /* 站在天公爐圓形階梯上 */
-    var dx=pos.x-c.x,dz=pos.z-c.z;
-    var d2=dx*dx+dz*dz,min=c.r+0.34;
-    if(d2<min*min&&d2>0.0001){
-      var d=Math.sqrt(d2);
-      pos.x=c.x+dx/d*min;pos.z=c.z+dz/d*min;
+  /* 重複推開幾次：桌椅碰撞圈重疊的縫裡也不會被夾住出不來 */
+  for(var iter=0;iter<3;iter++){
+    var pushed=false;
+    for(var i=0;i<colliders.length;i++){
+      var c=colliders[i];
+      if(c.stairs&&inTiangongStairs(pos.x,pos.z))continue; /* 站在天公爐圓形階梯上 */
+      if(c.hw){ /* 長方形桌椅：推到最近的桌邊，通道留得出來 */
+        var ex=c.hw+0.26,ez=c.hd+0.26;
+        var px=pos.x-c.x,pz=pos.z-c.z;
+        if(Math.abs(px)<ex&&Math.abs(pz)<ez){
+          if(ex-Math.abs(px)<ez-Math.abs(pz))pos.x=c.x+(px>=0?ex:-ex);
+          else pos.z=c.z+(pz>=0?ez:-ez);
+          pushed=true;
+        }
+        continue;
+      }
+      var dx=pos.x-c.x,dz=pos.z-c.z;
+      var d2=dx*dx+dz*dz,min=c.r+0.34;
+      if(d2<min*min&&d2>0.0001){
+        var d=Math.sqrt(d2);
+        pos.x=c.x+dx/d*min;pos.z=c.z+dz/d*min;pushed=true;
+      }
     }
+    if(!pushed)break;
   }
 }
 function updatePlayer(dt){
@@ -15620,12 +15773,22 @@ function updatePlayer(dt){
         if(autoQueue.length>1)autoQueue.shift();
         else if(dist<1.05){autoQueue.shift();
           if(autoDone){var cb2=autoDone;autoDone=null;cb2();}}
+        else if((autoProg.replans||0)<2){
+          /* 最後一站被擋住：重新規劃一條繞路路線再走，不原地卡住 */
+          var rp=(autoProg.replans||0)+1,cb3=autoDone;
+          walkTo(t.x,t.z,cb3);autoProg.replans=rp;
+        }
+        else{ /* 重新規劃兩次還是被擋住：直接當到站接下一步，
+                 絕不原地卡死繞不過去（v7.38） */
+          autoQueue.shift();
+          if(autoDone){var cb4=autoDone;autoDone=null;cb4();}}
       }
       if(!skipWp){
       moveX=dx/dist;moveZ=dz/dist;
       /* 繞開物品，不與香爐等重疊；已接近最後目標就直達站位，
          不被點香爐／金香部的避障推來推去原地打轉 */
       for(var i=0;i<colliders.length;i++){
+        if(t.path)break; /* 已規劃繞路路線，照路線走，不再被避障推來推去卡住 */
         if(autoQueue.length===1&&dist<1.7)break;
         var c=colliders[i];
         if(c.stairs&&(inTiangongStairs(t.x,t.z)||inTiangongStairs(pos.x,pos.z)))continue; /* 上下天公爐圓形階梯 */
@@ -18139,97 +18302,46 @@ function updateParade(dt,t){
     });
   }
 }
-/* 步驟提示說話（v7.35）：只有步驟提示出聲。
-   香客對話只顯示對話框、進香團廣播只顯示提示字，都不再唸出聲，
-   不會再有別的聲音把步驟提示取消掉。
-   唸法盡量簡單：下方按鍵換成下一步提示就唸一句；
-   上一句還在唸就先停掉它再唸新的；同一句短時間不重複；
-   面板開著先等，關了再唸；唸不出來就隔一下重送一次。 */
-var _talkDuckTimer=null,_stepUtterance=null,_stepSpeaking=false;
-var _lastStepSpoken="",_stepSpokenAt={},_stepSpeakTimer=null,_pendingStepLabel="";
+/* 步驟提示說話（v7.37）：只留步驟提示說話，改用預錄語音
+   （九步＋圓滿共十句，與後台版同一套錄音），不依賴手機中文語音，
+   手機沒有中文語音引擎也聽得到。香客對話只顯示對話框、
+   進香團廣播只顯示提示字，都不出聲，不會把步驟提示蓋掉。 */
+var _stepVoiceEl=null,_stepVoiceIdx=-1,_talkDuckTimer=null;
+function stepVoiceEl(){
+  if(!_stepVoiceEl){
+    _stepVoiceEl=new Audio();
+    _stepVoiceEl.preload="auto";
+    _stepVoiceEl.volume=1;
+  }
+  return _stepVoiceEl;
+}
 function unlockSpeech(){
-  /* 只喚醒引擎，不送任何句子，避免空白句卡住佇列 */
-  if(!("speechSynthesis" in window))return;
-  try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
-  try{speechSynthesis.getVoices();}catch(e){}
+  /* 在點按手勢裡先把第一句載好，進廟時一播就出聲 */
+  try{
+    var el=stepVoiceEl();
+    if(_stepVoiceIdx<0){el.src="assets/step-voice-0.mp3";el.load();}
+  }catch(e){}
 }
-function pickZhVoice(){
-  /* 只挑台灣中文語音；沒有就交給引擎依 lang 自己選 */
-  var voices=speechSynthesis.getVoices()||[];
-  for(var i=0;i<voices.length;i++){
-    var lang=(voices[i].lang||"").toLowerCase().replace("_","-");
-    if(lang==="zh-tw"||lang.indexOf("zh-hant")===0)return voices[i];
-  }
-  return null;
-}
-function speakStepText(text,isRetry){
-  if(!("speechSynthesis" in window)||!text)return;
-  var started=false;
-  function send(){
-    try{
-      var u=new SpeechSynthesisUtterance(text);
-      u.lang="zh-TW";u.volume=1;u.pitch=1.05;u.rate=0.98;
-      var pick=pickZhVoice();if(pick)u.voice=pick;
-      _stepUtterance=u; /* 留住參照，避免被回收唸到一半消失 */
-      u.onstart=function(){
-        started=true;_stepSpeaking=true;
-        _lastStepSpoken=text;_stepSpokenAt[text]=Date.now();
-        duckMusic(0.85);
-        if(_talkDuckTimer)clearInterval(_talkDuckTimer);
-        _talkDuckTimer=setInterval(function(){
-          if(!_stepSpeaking){clearInterval(_talkDuckTimer);_talkDuckTimer=null;return;}
-          duckMusic(0.85); /* 說話期間音樂退後，說完自動回來 */
-          try{speechSynthesis.resume();}catch(e){} /* 防引擎自己暫停卡住 */
-        },700);
-      };
-      u.onend=u.onerror=function(){
-        if(_stepUtterance===u){_stepSpeaking=false;_stepUtterance=null;}
-        if(_talkDuckTimer){clearInterval(_talkDuckTimer);_talkDuckTimer=null;}
-      };
-      try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}
-      speechSynthesis.speak(u);
-      /* 1.6 秒還沒開始唸（被吞掉）：停掉重送一次，還是不行就放棄這一句，
-         不卡住後面的提示 */
-      setTimeout(function(){
-        if(started||_stepUtterance!==u)return;
-        _stepSpeaking=false;_stepUtterance=null;
-        try{speechSynthesis.cancel();}catch(e){}
-        if(!isRetry)setTimeout(function(){speakStepText(text,true);},250);
-      },1600);
-    }catch(e){}
-  }
-  /* 上一句還在唸／排隊：先停掉，隔一小下再送新句，
-     避開手機取消後立刻送句被吞的毛病 */
-  var busy=false;
-  try{busy=!!(speechSynthesis.speaking||speechSynthesis.pending);}catch(e){}
-  if(busy||_stepSpeaking){
-    try{speechSynthesis.cancel();}catch(e){}
-    _stepSpeaking=false;_stepUtterance=null;
-    setTimeout(send,200);
-  }else send();
-}
-/* 步驟提示換了就唸：面板開著先等，關了、提示還是同一句再唸 */
-function speakStepPrompt(label){
-  if(!label||label===_lastStepSpoken)return;
-  if(_stepSpokenAt[label]&&Date.now()-_stepSpokenAt[label]<15000)return;
-  _pendingStepLabel=label;
-  if(_stepSpeakTimer)clearTimeout(_stepSpeakTimer);
-  _stepSpeakTimer=setTimeout(function check(){
-    _stepSpeakTimer=null;
-    if(_pendingStepLabel!==label)return;
-    if(typeof lastBtnLabel!=="undefined"&&lastBtnLabel&&label!==lastBtnLabel){
-      _pendingStepLabel="";return; /* 提示已換成別的，舊的不唸 */
-    }
-    if(typeof modalOpen==="function"&&modalOpen()){
-      _stepSpeakTimer=setTimeout(check,1200);return;
-    }
-    _pendingStepLabel="";
-    speakStepText(label,false);
-  },350);
-}
-if("speechSynthesis" in window){
-  try{speechSynthesis.getVoices();
-    if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){speechSynthesis.getVoices();});
+function playStepVoice(idx){
+  if(idx<0||idx>9)return;
+  try{
+    initAudio(); /* 音樂開關只管音樂，不取消步驟提示說話 */
+    var el=stepVoiceEl();
+    _stepVoiceIdx=idx;
+    el.pause();
+    el.src="assets/step-voice-"+idx+".mp3";
+    el.currentTime=0;
+    duckMusic(0.85); /* 說話時背景音樂退後，說完自動回來 */
+    if(_talkDuckTimer)clearInterval(_talkDuckTimer);
+    _talkDuckTimer=setInterval(function(){
+      if(el.paused||el.ended){clearInterval(_talkDuckTimer);_talkDuckTimer=null;return;}
+      duckMusic(0.85);
+    },700);
+    var p=el.play();
+    if(p&&p.catch)p.catch(function(){
+      /* 被瀏覽器擋下就隔一下再播一次，不卡住後面的提示 */
+      setTimeout(function(){try{el.play();}catch(e){}},400);
+    });
   }catch(e){}
 }
 /* 進香團來訪廣播：只顯示提示字＋叮咚一聲，不出聲唸，
@@ -19473,7 +19585,16 @@ var STEPS=[
 {id:"lamp",title:"點光明燈",station:"lamp",go:"前往光明燈牆",act:"點光明燈"},
 {id:"jinlu",title:"領回金紙焚化",station:"jinlu",go:"前往供桌領回金紙",act:"領回金紙"}
 ];
+var lastSpokenStep=-1;
 function updateHUD(){
+  /* 步驟提示說話：換到新的一步就唸出這一步要做什麼（預錄語音） */
+  if(G.started&&!viewing){
+    if(G.completed||G.step>=9){
+      if(lastSpokenStep!==99){lastSpokenStep=99;playStepVoice(9);}
+    }else if(G.step!==lastSpokenStep){
+      lastSpokenStep=G.step;playStepVoice(G.step);
+    }
+  }
   var dots="";
   for(var i=0;i<9;i++)dots+='<i class="'+(i<G.step?"on":(i===G.step&&!G.completed?"now":""))+'">●</i>';
   $("hudDots").innerHTML=dots;
@@ -19536,10 +19657,7 @@ function refreshActionBtn(){
   }
   if(label!==lastBtnLabel){
     btn.textContent=label;lastBtnLabel=label;
-    /* 步驟提示換了就唸出來（參拜進行中才唸，忙碌／看熱鬧／坐著時不唸） */
-    if(G.started&&!G.busy&&!G.watching&&!G.sitting&&!cushionWalk&&
-       label!=="誠心參拜中…"&&label.indexOf("自動走")!==0)
-      speakStepPrompt(label);
+    /* 步驟提示說話由 updateHUD 換步時播預錄語音，這裡不重複唸 */
   }
   btn.disabled=G.busy||modalOpen()||!!cushionWalk;
 }
@@ -24076,11 +24194,8 @@ function setupUI(){
     if(player)camTarget.set(player.human.g.position.x,1.4,player.human.g.position.z);
     sfxGong();
     toast(G.name+"，先到金香部拿香與金紙，點下方按鈕前往。",5200);
-    /* 歡迎詞在點按手勢裡同步唸出，喚醒語音引擎，
-       之後步驟提示才出得來 */
-    _lastStepSpoken="前往金香部拿香與金紙";
-    _stepSpokenAt[_lastStepSpoken]=Date.now();
-    speakStepText(G.name+"，歡迎來到媽祖廟，先到金香部拿香與金紙。",false);
+    /* 進廟就在點按手勢裡播第一步預錄語音，保證聽得到 */
+    updateHUD();
   });
   $("modalWrap").addEventListener("pointerdown",function(e){
     if(e.target.id==="modalWrap"&&!G.busy)closeModal();
