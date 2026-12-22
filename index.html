@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.18</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.19</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.18</div>
+    <div id="verTag">新版 v7.19</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -6781,7 +6781,7 @@ function pixelRatioFor(){
      畫面一樣清楚、速度明顯變順；精緻模式上限放寬 */
   var vs=viewSize();
   var cap=isSmooth()?(IS_MOBILE?0.85:1.0):(IS_MOBILE?1.35:1.5);
-  var maxPx=isSmooth()?(IS_MOBILE?1000000:1700000):2600000; /* 流暢模式電腦版回到接近原生解析度，畫面清楚；流暢靠零件合併與燈光精簡，不再靠糊畫面 */
+  var maxPx=isSmooth()?(IS_MOBILE?1000000:1450000):2600000; /* 流暢模式電腦版總像素封頂約145萬，畫面仍清楚；流暢主要靠零件合併與燈光材質精簡，不靠糊畫面 */
   var byArea=Math.sqrt(maxPx/Math.max(1,vs.w*vs.h));
   return Math.max(0.5,Math.min(devicePixelRatio||1,cap,byArea));
 }
@@ -10965,8 +10965,8 @@ function burstFirework(x,y,z,color){
     strobe:pattern==="strobe",
     crackle:!willow&&pattern!=="ring"&&Math.random()<0.55,cracked:false});
   /* 爆開瞬間的閃光照亮廟頂與廟埕，隨即衰減 */
-  if(!fwFlash){fwFlash=new THREE.PointLight(0xffd9a0,0,60,1.6);fwFlash.visible=false;scene.add(fwFlash);}
-  fwFlash.visible=true; /* 沒放煙火時完全關掉，不佔每像素的光源運算 */
+  if(!fwFlash){fwFlash=new THREE.PointLight(0xffd9a0,0,60,1.6);scene.add(fwFlash);}
+  fwFlash.visible=!isSmooth(); /* 流暢模式不打閃光燈少一盞點光源；精緻常駐只調強度，燈光數量不變、材質不重編譯頓挫 */
   fwFlash.position.set(x,y,z);fwFlash.color.set(willow?0xffc46b:color);
   fwFlash.intensity=900;fwFlashT=0.55;
   /* 爆點留一團淡淡的煙，緩緩擴散被風帶走 */
@@ -10994,7 +10994,7 @@ function crackleFirework(f){
 }
 function updateFireworks(dt){
   if(fwFlash&&fwFlashT>0){fwFlashT-=dt;fwFlash.intensity=Math.max(0,900*(fwFlashT/0.55));
-    if(fwFlashT<=0)fwFlash.visible=false;}
+    if(fwFlashT<=0)fwFlash.intensity=0;} /* 只降強度不關燈，避免燈光數量改變觸發全部材質重編譯 */
   for(var i=fireworks.length-1;i>=0;i--){
     var f=fireworks[i];
     if(f.kind==="rocket"){
@@ -11879,17 +11879,18 @@ function addWishTag(parent,pre,wordOverride){
   cyl(0.009,0.009,0.2,0xb81f24,0,-0.1,0,tag,6,0.85); /* 紅繩 */
   sph(0.032,0xd4a44a,0,-0.2,0,tag,1,1,1,0.4);        /* 銅珠 */
   var word=wordOverride!==undefined?wordOverride:words[slot%words.length]; /* 公開願望寫在牌上，不公開牌面空白 */
-  var plaqueTex=wishPlaqueTex(word);
-  var plaqueMats=[mat(0xa67c4a,0.9),mat(0xa67c4a,0.9),mat(0xa67c4a,0.9),mat(0xa67c4a,0.9),
-    new THREE.MeshStandardMaterial({map:plaqueTex,bumpMap:plaqueTex,bumpScale:0.008,roughness:0.88,envMapIntensity:0.18}),
-    mat(0x9a7040,0.9)];
-  var card=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.46,0.035),plaqueMats);
+  if(!window.__wishPlaqueMat)window.__wishPlaqueMat={};
+  if(!window.__wishPlaqueMat[word])
+    window.__wishPlaqueMat[word]=new THREE.MeshStandardMaterial({map:wishPlaqueTex(word),
+      roughness:0.88,envMapIntensity:0.18});
+  var card=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.46,0.035),window.__wishPlaqueMat[word]); /* 一牌一材質一繪製呼叫，不再六面六次 */
   card.position.y=-0.45;card.castShadow=true;card.receiveShadow=true;tag.add(card);
   /* 牌底紅穗 */
   var tassel=cyl(0.012,0.045,0.16,0xb81f24,0,-0.76,0,tag,8,0.9);
   tag.rotation.z=((slot*53)%10-5)*0.008;
   tag.userData.ph=Math.random()*6.28;
   WISH_BOARD_WORDS.push({word:word,mine:!pre});
+  tag.children.forEach(function(o){o.updateMatrix();o.matrixAutoUpdate=false;}); /* 牌身零件固定，整牌微晃即可 */
   parent.add(tag);wishTags.push(tag);
   return tag;
 }
@@ -12158,6 +12159,7 @@ function buildLampWall(){
       bulb.material=new THREE.MeshStandardMaterial({map:shadeTex,color:0xffe2a8,roughness:0.42,
         emissive:new THREE.Color(0xff9a2e),emissiveMap:shadeTex,emissiveIntensity:1.2});
       bulb.rotation.y=-a+Math.PI/2;
+      bulb.userData.noMerge=true;bulb.updateMatrix();bulb.matrixAutoUpdate=false; /* 每盞燈亮度可單獨調整不合併；位置固定不再逐格重算 */
       bulb.userData.lit=true;bulb.userData.angle=a;bulb.userData.y=y;
       cyl(0.07,0.045,0.09,0xd4a44a,x,y+0.2,z,lampTower,12,0.36,0.78); /* 金燈蓋 */
       sph(0.032,0xc22e2e,x,y+0.27,z,lampTower,1,1,1,0.4);            /* 紅寶珠鈕 */
@@ -12201,6 +12203,7 @@ function buildLampWall(){
     transparent:true,opacity:0.16,depthWrite:false}));
   glow.scale.set(5.4,5.4,1);glow.position.y=2.2;g.add(glow);
   lampTower.userData.glow=glow;
+  mergeRigidParts(lampTower); /* 光明燈塔幾百個塔身零件合成少數網格，旋轉時不再逐件繪製重算，電腦版大省 */
   colliders.push({x:8.62,z:-10.6,r:1.55,h:3.4});
 }
 function lightLamp(idx,silent,publicName){
@@ -15404,7 +15407,7 @@ function updateNPCs(dt,t){
     if(isSmooth()&&camera&&!npc.talking){
       var fdx=npc.human.g.position.x-camera.position.x;
       var fdz=npc.human.g.position.z-camera.position.z;
-      if(fdx*fdx+fdz*fdz>484&&((frameCount+npcIdx)%2===0)){
+      if(fdx*fdx+fdz*fdz>256&&((frameCount+npcIdx)%2===0)){
         npc.perfAcc=Math.min(dt,0.5);return;
       }
     }
@@ -17352,7 +17355,7 @@ function updateParadeOne(P,dt,t){
       (Math.sin(t*0.35+m.phase)>0.3?"sitTea":(Math.sin(t*0.35+m.phase)<-0.4?"sitChat":"sit")):
       (m.role==="devotee"?"pray":"idle");
     var mdx=m.g.position.x-(camera?camera.position.x:0),mdz=m.g.position.z-(camera?camera.position.z:0);
-    var farMember=isSmooth()&&mdx*mdx+mdz*mdz>576; /* 遠處隊員只移位置，不算姿勢 */
+    var farMember=isSmooth()&&mdx*mdx+mdz*mdz>289; /* 遠處隊員只移位置，不算姿勢 */
     if(!farMember)updateHuman(m.human,dt,walking&&!seated,0.64); /* 步頻對上隊伍速度，腳不拖地不外八 */
     if(seated&&!farMember)m.human.headG.rotation.y=Math.sin(t*0.6+m.phase)*0.4;
     if(farMember)return;
@@ -17953,12 +17956,22 @@ function handleTap(cx,cy){
 /* 鏡頭不穿物件：從目標到鏡頭的視線若先碰到桌子、香爐、柱子、燈籠、牆，
    鏡頭就停在物件前方（拉近），絕不穿進物件變成大塊遮擋擋住畫面。
    視線高過物件頂端（或不在吊掛物高度區間）時不擋，照常越過。 */
+var _camBlockCache={key:"",plain:null,watch:null};
+function camBlockerList(thorough){ /* 阻擋清單快取，不再每格複製陣列 */
+  var key=colliders.length+"|"+CAM_BLOCKERS.length+"|"+WATCH_BLOCKERS.length;
+  if(_camBlockCache.key!==key){
+    _camBlockCache.key=key;
+    _camBlockCache.plain=colliders.concat(CAM_BLOCKERS);
+    _camBlockCache.watch=_camBlockCache.plain.concat(WATCH_BLOCKERS);
+  }
+  return thorough?_camBlockCache.watch:_camBlockCache.plain;
+}
 function clampCamPoint(pt,thorough){
   var seg=pt.clone().sub(camTarget);
   var a=seg.x*seg.x+seg.z*seg.z;
   if(a<0.01)return pt;
   /* thorough（看熱鬧）：連休息棚柱子、立牌等細柱與屋頂樹冠都避開 */
-  var tMax=1,all=colliders.concat(CAM_BLOCKERS).concat(thorough?WATCH_BLOCKERS:[]); /* 看熱鬧才避休息棚屋頂，一般參拜不被它拉近鏡頭擋畫面 */
+  var tMax=1,all=camBlockerList(thorough); /* 看熱鬧才避休息棚屋頂，一般參拜不被它拉近鏡頭擋畫面 */
   for(var ci=0;ci<all.length;ci++){
     var col=all[ci];
     if(col.r<(thorough?0.18:0.42)&&!col.camOnly)continue;
@@ -17995,7 +18008,7 @@ function camSegBlockT(from,to){
   var seg=to.clone().sub(from);
   var a=seg.x*seg.x+seg.z*seg.z;
   if(a<0.01)return 1;
-  var tMax=1,all=colliders.concat(CAM_BLOCKERS).concat(G.watching?WATCH_BLOCKERS:[]);
+  var tMax=1,all=camBlockerList(G.watching);
   for(var ci=0;ci<all.length;ci++){
     var col=all[ci];
     if(col.r<0.3&&!col.camOnly)continue;
@@ -18130,6 +18143,9 @@ function calibrateCamera(manual){
 }
 function tickCameraFix(dt){
   if(!camera||!scene)return;
+  camFix.frame=(camFix.frame||0)+1;
+  if(camFix.frame%3!==0)return; /* 隔兩格檢查一次就夠即時校正，省下每格避障運算 */
+  dt*=3;
   var now=performance.now();
   if(now-camFix.lastDragAt<480){camFix.blockedT=0;return;} /* 拖曳中不搶鏡頭 */
   if(now<camFix.coolUntil)return;
@@ -18333,7 +18349,7 @@ function updateCamera(dt){
   clampCamPoint(desired);
   /* 前景防貼臉：鏡頭離桌子、香爐、跪墊太近會變巨大前景擋畫面，
      把鏡頭沿遠離物件方向推開到安全距離 */
-  var allBlockers=colliders.concat(CAM_BLOCKERS);
+  var allBlockers=camBlockerList(false);
   for(var fi=0;fi<allBlockers.length;fi++){
     var fc=allBlockers[fi];
     if(fc.r<0.42&&!fc.camOnly)continue;
@@ -18636,6 +18652,30 @@ function applyQualityMode(mode,announce){
   if(deityFillRef)deityFillRef.visible=!smooth; /* 流暢模式神龕靠神案燈，少一盞點光源快很多 */
   if(hallLightRef)hallLightRef.visible=!smooth; /* 流暢殿內靠神案燈＋媽祖慈面燈，少一盞點光源 */
   if(deitySpotRef)deitySpotRef.visible=!smooth; /* 流暢少一盞聚光燈，慈面燈還在，五官一樣清楚 */
+  /* 火焰與煙火流暢模式不另外打點光源：光暈還在火光照樣看得見，
+     燈光數量固定也不會觸發全部材質重編譯造成頓挫 */
+  Object.keys(flameGroups).forEach(function(k){
+    var fg=flameGroups[k];if(fg&&fg.userData.light)fg.userData.light.visible=!smooth;});
+  if(jinluFlame&&jinluFlame.userData.light)jinluFlame.userData.light.visible=!smooth;
+  if(typeof fwFlash!=="undefined"&&fwFlash)fwFlash.visible=!smooth;
+  /* 流暢模式關凹凸貼圖、降低貼圖各向異性：每像素少算一大筆，
+     顏色與紋理不變、畫面不糊；切精緻自動加回來 */
+  if(scene){
+    var seenMat=new Set(),seenTex=new Set();
+    scene.traverse(function(o){
+      if(!o.isMesh||!o.material)return;
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+        if(seenMat.has(m))return;seenMat.add(m);
+        if(smooth&&m.bumpMap){m.userData.__bump=m.bumpMap;m.bumpMap=null;m.needsUpdate=true;}
+        else if(!smooth&&m.userData.__bump){m.bumpMap=m.userData.__bump;m.userData.__bump=null;m.needsUpdate=true;}
+        [m.map,m.emissiveMap].forEach(function(tx){
+          if(!tx||seenTex.has(tx))return;seenTex.add(tx);
+          var wantAniso=smooth?2:(IS_MOBILE?6:8);
+          if(tx.anisotropy!==wantAniso){tx.anisotropy=wantAniso;tx.needsUpdate=true;}
+        });
+      });
+    });
+  }
   /* 香客：保留無障礙、哭泣與陪伴家人、上班族、護理師、老奶奶、拿香信徒與必要廟務；
      其餘陪拜、休息與非必要人員在流暢模式先休息，精緻模式全回來 */
   var sitterKept=0;
@@ -18654,6 +18694,16 @@ function applyQualityMode(mode,announce){
     n.qualityHidden=hide;
     if(n.human&&n.human.g)n.human.g.visible=!hide&&!n.hiddenByPerf&&n.crowdState!=="out";
   });
+  /* 節日人潮流暢模式即時封頂：冬至、初一、十五全到時電腦版最吃力，
+     同時在場隨機香客最多八位照樣熱鬧，精緻模式由人潮系統全數請回 */
+  if(smooth){
+    var extrasIn=npcs.filter(function(n){
+      return n.extraVisitor&&(n.crowdState==="in"||n.crowdState==="entering")&&
+        !n.lanternHold&&!n.watchParade&&!n.talking;});
+    extrasIn.sort(function(a,b){return (a.festivalVisitor?1:0)-(b.festivalVisitor?1:0);});
+    extrasIn.slice(8).forEach(function(n){
+      n.crowdState="out";if(n.human&&n.human.g)n.human.g.visible=false;});
+  }
   /* 進香團：隨機一到兩團同時來照順序參拜；流暢模式隨香信徒先不跟、
      陣頭只留第一種、神將與乩童不同時出現，顧順暢 */
   [typeof parade!=="undefined"?parade:null,typeof parade2!=="undefined"?parade2:null]
@@ -18744,11 +18794,9 @@ function freezeStaticScene(){
       if(o.matrixWorld.determinant()<0)return; /* 鏡像縮放不合併，避免面翻轉 */
       var p=o;
       while(p){if(!p.visible)return;p=p.parent;}
-      /* 依 12 公尺區域分組：鏡頭看不到的區域整組不畫，保留剔除好處 */
-      var cell=Math.floor(o.matrixWorld.elements[12]/12)+","+
-        Math.floor(o.matrixWorld.elements[14]/12);
+      /* 同材質全場合成一個網格：廟區不大，整場一起畫比幾百次繪製呼叫便宜很多，電腦版不再被呼叫數拖住 */
       var key=o.material.uuid+"|"+(o.castShadow?1:0)+"|"+(o.receiveShadow?1:0)+
-        "|"+o.renderOrder+"|"+(g.attributes.uv?1:0)+"|"+cell;
+        "|"+o.renderOrder+"|"+(g.attributes.uv?1:0);
       if(!mergeGroups.has(key))mergeGroups.set(key,{mat:o.material,
         cast:o.castShadow,recv:o.receiveShadow,order:o.renderOrder,items:[]});
       mergeGroups.get(key).items.push(o);
@@ -18857,8 +18905,8 @@ function animate(){
      流暢模式先降解析度與更新頻率，最後減人與煙；精緻模式逐步降到關陰影。 */
   var costMs=G.started?Math.max(renderMs,Math.min(rawDt*1000,100)):renderMs;
   /* 跑得順就把解析度慢慢升回清楚：先前自動降過的畫質不再一直糊下去 */
-  if(G.started&&costMs>0&&costMs<17.4){
-    if(++fastFrames>=300){fastFrames=0;
+  if(G.started&&costMs>0&&costMs<14.5){
+    if(++fastFrames>=900){fastFrames=0; /* 真的很順很久才升解析度，不升降震盪造成頓挫 */
       var wantR=pixelRatioFor();
       if(renderer.getPixelRatio()<wantR-0.01){
         renderer.setPixelRatio(Math.min(wantR,renderer.getPixelRatio()+0.07));
@@ -18868,18 +18916,18 @@ function animate(){
   }else fastFrames=0;
   if(costMs>0&&costMs<500){
     frameMsAvg=frameMsAvg*0.82+costMs*0.18;
-    if(++qualityFrames>=24){
+    if(++qualityFrames>=18){
       qualityFrames=0;
-      if(frameMsAvg>(G.started?19.5:24)){
+      if(frameMsAvg>(G.started?18.5:24)){
         /* 非常卡就一次降兩級，不讓玩家慢慢等它一級一級降 */
-        var jumps=frameMsAvg>34?2:1;
+        var jumps=frameMsAvg>42?3:(frameMsAvg>30?2:1);
         for(var ji=0;ji<jumps;ji++){
         if(isSmooth()&&qualityStep<6){
           qualityStep++;
-          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.78:0.9));
+          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.78:0.88));
           else if(qualityStep===2){npcEvery=5;fxEvery=6;paradeEvery=4;dnEvery=18;}
           else if(qualityStep===3){
-            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.68:0.8));
+            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.68:0.76));
             npcs.forEach(function(n){
               if((n.roaming&&["nurse","suit"].indexOf(n.kind)>=0)||n.name==="老奶奶"){
                 n.qualityHidden=true;n.human.g.visible=false;
@@ -18892,7 +18940,7 @@ function animate(){
               if(n.roaming&&n.extraVisitor){n.qualityHidden=true;n.human.g.visible=false;}
             });
           }
-          else if(qualityStep===5)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.6:0.72));
+          else if(qualityStep===5)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.6:0.68));
           else if(qualityStep===6)renderCapMs=25; /* 最後手段：穩定約 30~40fps，不再忽快忽慢 */
           lastViewW=0;lastViewH=0;onResize();
         }else if(!isSmooth()&&qualityStep<6){
@@ -22606,8 +22654,8 @@ function tickCrowd(dt){
   var present=extras.filter(function(n){return n.crowdState==="in"||n.crowdState==="entering";}).length;
   if(crowdTarget==null||present===crowdTarget){
     var maxExtra=isSmooth()?3:6; /* 流暢模式人少一點顧順暢 */
-    if(fest.level>=3)crowdTarget=extras.length; /* 節日：隨機香客全部進廟，增超多 */
-    else if(fest.level===2)crowdTarget=Math.max(0,extras.length-1); /* 初一、十五：幾乎全到 */
+    if(fest.level>=3)crowdTarget=isSmooth()?Math.min(8,extras.length):extras.length; /* 節日增超多；流暢封頂八位，電腦版不被冬至人潮拖卡 */
+    else if(fest.level===2)crowdTarget=isSmooth()?Math.min(7,extras.length):Math.max(0,extras.length-1); /* 初一、十五幾乎全到，流暢封頂 */
     else crowdTarget=Math.floor(Math.random()*(maxExtra+1));
     var paradeOn=(typeof parade!=="undefined"&&parade&&parade.active)||
       (typeof parade2!=="undefined"&&parade2&&parade2.active);
@@ -22641,6 +22689,7 @@ function releaseSkyLantern(wish){
   G.records.wishes.push({from:"天燈",text:wish});
   G.fortune+=8;updateHUD();
   var lantern=buildSkyLantern(wish);
+  if(lantern.light)lantern.light.visible=!isSmooth(); /* 流暢模式天燈靠燈紙自發光，不另外打點光源 */
   /* 還沒點火：火焰先藏起來、燈紙不發亮，走到中庭才點火 */
   lantern.flame.visible=false;
   lantern.light.intensity=0;
