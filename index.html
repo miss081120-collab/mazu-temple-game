@@ -24067,29 +24067,5 @@ function init(){
 }
 setTimeout(init,30);
 </script>
-<script>
-/* 維護模式（與創作者後台同步）：後台開啟維護時，分享版與 GitHub 版
-   一打開就全屏顯示「廟宇維護中」擋住開始參拜；後台關閉後由小助理
-   同步移除此段，恢復正常遊戲。 */
-(function(){
-  var maintMsg="廟宇整理中，請稍後再來參拜。";
-  var ov=document.createElement("div");
-  ov.id="maintOverlay";
-  ov.setAttribute("role","alert");
-  ov.style.cssText="position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:rgba(26,15,10,.96);color:#f7ecd4;font-family:inherit";
-  ov.innerHTML="<div style='font-size:30px;font-weight:900;color:#f3d9a4;letter-spacing:.12em'>廟宇維護中</div>"+
-    "<div style='font-size:18px;line-height:1.7;max-width:420px'>"+maintMsg+"</div>"+
-    "<div style='font-size:14px;color:#c9b18a'>請稍後再來參拜，願您平安順心。</div>";
-  document.body.appendChild(ov);
-  function lockStart(){
-    var bs=document.getElementById("btnStart");
-    if(bs){bs.disabled=true;bs.textContent=maintMsg;}
-    if(!document.body.contains(ov))document.body.appendChild(ov);
-    ov.style.display="flex";
-  }
-  lockStart();
-  setInterval(lockStart,800);
-})();
-</script>
 </body>
 </html>
