@@ -207,7 +207,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.29</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.30</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -236,7 +236,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.29</div>
+    <div id="verTag">新版 v7.30</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -5959,56 +5959,102 @@ function sfxParadeGong(){
     o.start(t);o.stop(t+1.6);
   });
 }
-/* 跳舞團音樂：大聲的電子舞曲節拍（原創）——重拍大鼓＋拍手＋
-   合成低音＋五聲音階旋律，音量比一般鑼鼓大、峰值收斂交給限幅器，不破音 */
+/* 跳舞團原創嗨歌《媽祖保庇・熱鬧進香》（v7.30，為本遊戲原創作曲，
+   無版權音樂）：D 大調、八小節一循環——前四小節主歌、後四小節副歌
+   旋律拉高＋合成人聲「嘿！」齊喊＋和弦重擊，最後一小節鼓過門接回
+   開頭。編曲：四拍大鼓、拍手、反拍踩鈸、八度彈跳合成低音、五聲
+   音階主旋律（副歌加和聲）、合成器和弦。跳舞團進場時從頭播起，
+   休息時停、再表演接著唱；每步節點數與舊節拍相近，不加重負擔，
+   音量分層交給限幅器，不破音。 */
+var _danceSongStep=0,_danceSongLast=-9;
 function sfxDanceBeat(beat){
   if(!AC||AC.state!=="running")return;
-  duckMusic(0.6); /* 背景音樂退一點，跳舞團音樂突出 */
+  duckMusic(0.6); /* 背景音樂退一點，嗨歌突出 */
   var t=AC.currentTime;
-  var kick=AC.createOscillator(),kg=AC.createGain();
-  kick.type="sine";
-  kick.frequency.setValueAtTime(150,t);
-  kick.frequency.exponentialRampToValueAtTime(48,t+0.16);
-  kg.gain.setValueAtTime(0,t);
-  kg.gain.linearRampToValueAtTime(0.21,t+0.008); /* 大鼓更重更嗨 */
-  kg.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
-  kick.connect(kg);kg.connect(masterGain);kick.start(t);kick.stop(t+0.28);
-  kick.onended=function(){try{kg.disconnect();}catch(e){}};
-  if(beat%2===1){ /* 拍手聲 */
-    var src=AC.createBufferSource();src.buffer=noiseBuffer(0.12);
-    var f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=1700;f.Q.value=0.9;
-    var cg=AC.createGain();
-    cg.gain.setValueAtTime(0,t);
-    cg.gain.linearRampToValueAtTime(0.062,t+0.006); /* 拍手更大聲 */
-    cg.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
-    src.connect(f);f.connect(cg);cg.connect(masterGain);src.start(t);
-    src.onended=function(){try{cg.disconnect();}catch(e){}};
-  }
-  /* 反拍踩鈸：每拍中間加一聲亮鈸，舞曲感更嗨 */
-  (function(){var hs=AC.createBufferSource();hs.buffer=noiseBuffer(0.05);
-    var hf=AC.createBiquadFilter();hf.type="highpass";hf.frequency.value=7500;
-    var hg=AC.createGain();var ht=t+0.17;
-    hg.gain.setValueAtTime(0,ht);hg.gain.linearRampToValueAtTime(0.028,ht+0.004);
-    hg.gain.exponentialRampToValueAtTime(0.0001,ht+0.06);
-    hs.connect(hf);hf.connect(hg);hg.connect(masterGain);hs.start(ht);
-    hs.onended=function(){try{hg.disconnect();}catch(e){}};})();
-  var bassNotes=[38,38,41,43,38,38,46,43],melNotes=[74,76,78,81,83,81,78,76,74,76,78,81,86,83,81,78];
-  var danceNotes=[[mf(bassNotes[beat%8]),0.09,"triangle",0.3],
-   [mf(melNotes[beat%16]),0.06,"square",0.2]];
-  if(beat%4===0){ /* 每四拍合成器和弦重擊 */
-    [62,66,69].forEach(function(mn){danceNotes.push([mf(mn),0.034,"sawtooth",0.26]);});
-  }
-  danceNotes.forEach(function(n){
+  if(t-_danceSongLast>1.6)_danceSongStep=0; /* 跳舞團剛進場：從頭唱 */
+  _danceSongLast=t;
+  var step=_danceSongStep%64;_danceSongStep++;
+  var bar=(step/8)|0,sb=step%8,chorus=bar>=4;
+  /* 和弦進行 D–A–Bm–G / D–A–G–A */
+  var roots=[38,45,47,43,38,45,43,45];
+  var chords=[[62,66,69],[61,64,69],[62,66,71],[59,62,67],
+              [62,66,69],[61,64,69],[59,62,67],[61,64,69]];
+  /* 主旋律（0＝休止）：主歌問答句，副歌高音鉤子重複、好記好跟唱 */
+  var mel=[74,0,78,81,83,81,78,0, 76,0,81,78,76,73,74,0,
+           74,0,78,83,81,78,76,0, 79,0,78,76,74,76,78,0,
+           86,0,83,81,86,0,83,81, 83,0,81,78,81,0,78,76,
+           79,0,83,86,83,0,79,78, 81,0,78,76,74,0,0,0];
+  function tone(mn,vol,type,dur,when,lpF){
     var o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();
-    o.type=n[2];o.frequency.value=n[0];
-    lp.type="lowpass";lp.frequency.value=n[2]==="square"?2400:700;
-    g.gain.setValueAtTime(0,t);
-    g.gain.linearRampToValueAtTime(n[1],t+0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+n[3]);
+    o.type=type;o.frequency.value=mf(mn);
+    lp.type="lowpass";lp.frequency.value=lpF||2400;
+    g.gain.setValueAtTime(0,when);
+    g.gain.linearRampToValueAtTime(vol,when+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
     o.connect(lp);lp.connect(g);g.connect(masterGain);g.connect(reverbSend());
-    o.start(t);o.stop(t+n[3]+0.03);
+    o.start(when);o.stop(when+dur+0.03);
     o.onended=function(){try{g.disconnect();lp.disconnect();}catch(e){}};
-  });
+  }
+  function noiseHit(when,vol,dur,fType,fFreq,q){
+    var src=AC.createBufferSource();src.buffer=noiseBuffer(Math.max(0.05,dur));
+    var f=AC.createBiquadFilter();f.type=fType;f.frequency.value=fFreq;f.Q.value=q||0.9;
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0,when);
+    g.gain.linearRampToValueAtTime(vol,when+0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+    src.connect(f);f.connect(g);g.connect(masterGain);
+    if(dur>0.25)g.connect(reverbSend());
+    src.start(when);
+    src.onended=function(){try{g.disconnect();f.disconnect();}catch(e){}};
+  }
+  /* 大鼓：四拍踩滿（每小節第 1、3、5、7 步），副歌更重 */
+  if(sb%2===0){
+    var kick=AC.createOscillator(),kg=AC.createGain();
+    kick.type="sine";
+    kick.frequency.setValueAtTime(chorus?165:150,t);
+    kick.frequency.exponentialRampToValueAtTime(48,t+0.16);
+    kg.gain.setValueAtTime(0,t);
+    kg.gain.linearRampToValueAtTime(chorus?0.22:0.20,t+0.008);
+    kg.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+    kick.connect(kg);kg.connect(masterGain);kick.start(t);kick.stop(t+0.28);
+    kick.onended=function(){try{kg.disconnect();}catch(e){}};
+  }
+  /* 拍手：第 2、4 拍；最後一小節尾巴鼓過門，熱鬧接回開頭 */
+  if(sb===2||sb===6)noiseHit(t,0.06,0.13,"bandpass",1700);
+  if(bar===7&&sb>=5){noiseHit(t,0.05,0.09,"bandpass",1900);
+    noiseHit(t+0.16,0.055,0.09,"bandpass",2100);}
+  /* 反拍踩鈸＋小節尾開鈸 */
+  noiseHit(t+0.17,0.026,0.06,"highpass",7500);
+  if(sb===7)noiseHit(t,0.03,0.22,"highpass",6800);
+  /* 開頭與副歌進場：亮鈸一聲，氣氛拉起來 */
+  if(step===0||step===32)noiseHit(t,0.038,0.7,"highpass",6200);
+  /* 合成低音：根音八度彈跳，跟著和弦走 */
+  var bassOff=[0,12,0,12,0,12,0,7][sb];
+  tone(roots[bar]+bassOff,0.085,"triangle",0.3,t,700);
+  /* 主旋律；副歌加低三度和聲，更飽滿 */
+  if(mel[step]){
+    tone(mel[step],chorus?0.058:0.052,"square",0.24,t,2600);
+    if(chorus)tone(mel[step]-4,0.026,"square",0.22,t,2000);
+  }
+  /* 合成器和弦重擊：每小節頭，副歌再加切分一擊 */
+  if(sb===0||(chorus&&sb===3)){
+    chords[bar].forEach(function(mn){tone(mn,0.03,"sawtooth",0.26,t,1500);});
+  }
+  /* 副歌每小節頭合成人聲齊喊「嘿！」：鋸齒波過共振峰帶通，
+     音高下滑，像一群人跟著喊，音量收斂不刺耳 */
+  if(chorus&&sb===0){
+    var vo=AC.createOscillator(),vf=AC.createBiquadFilter(),vg=AC.createGain();
+    vo.type="sawtooth";
+    vo.frequency.setValueAtTime(330,t);
+    vo.frequency.exponentialRampToValueAtTime(210,t+0.16);
+    vf.type="bandpass";vf.frequency.value=900;vf.Q.value=1.1;
+    vg.gain.setValueAtTime(0,t);
+    vg.gain.linearRampToValueAtTime(0.075,t+0.02);
+    vg.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+    vo.connect(vf);vf.connect(vg);vg.connect(masterGain);vg.connect(reverbSend());
+    vo.start(t);vo.stop(t+0.24);
+    vo.onended=function(){try{vg.disconnect();vf.disconnect();}catch(e){}};
+  }
 }
 function sfxFirecrackers(dur){
   /* 鞭炮聲：一串鞭炮劈哩啪啦——幾十聲小炮先後炸開，音高、大小、
@@ -17529,6 +17575,8 @@ function startParade(forceShow,P){
     (P.hasJitong?"，這團有乩童隨行":"")+"！"+
     (P.isSecond?"兩團同時在廟裡，照順序參拜：等第一團拜完，第二團再上前向媽祖娘娘參拜。":
       (twoTroupes?"這次隨機來兩團，第二團隨後進廟，兩團照順序參拜。":"這次來一團。"))+
+    (P.activeTroupes.some(function(tr){return tr.kind==="dance";})?
+      "跳舞團帶來原創嗨歌《媽祖保庇・熱鬧進香》，跟著節拍一起嗨！":"")+
     "神轎"+(P.hasGenerals?"與神將":"")+"隨團進廟，鞭炮齊鳴、鐘鼓鑼聲，熱鬧迎媽祖。周圍香客圍過來看熱鬧，心情都高興起來！休息時停放在陣頭・進香團休息區。",4600);
   staffWelcomeParade(temple,P); /* 工作人員到廟外入口迎接進香團 */
   if(typeof assignParadeWatchers==="function")assignParadeWatchers(P); /* 周圍香客看熱鬧 */
