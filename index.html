@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#1d2b33;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;user-select:none;-webkit-user-select:none}
 #scene{position:fixed;inset:0;touch-action:none}
 #scene canvas{display:block}
@@ -153,8 +154,8 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 @media(max-width:420px){#startCard h1{font-size:20px}.charCard{min-height:86px}#btnAction{font-size:14.5px;padding:8px 14px}}
 
 /* 開端提醒：先確認玩家知道這是模擬遊戲，才進入選信徒畫面 */
-#notice{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(24,10,6,.58);padding:14px 10px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-#noticeCard{width:min(520px,96vw);max-height:90dvh;overflow-y:auto;background:rgba(255,247,230,.98);border:2px solid #b98a3e;border-radius:20px;padding:20px 20px 16px;color:#4a2410;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#notice{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(24,10,6,.58);padding:14px 10px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#noticeCard{width:min(520px,96vw);max-height:90dvh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:rgba(255,247,230,.98);border:2px solid #b98a3e;border-radius:20px;padding:20px 20px 16px;color:#4a2410;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #noticeCard h1{font-size:25px;line-height:1.35;color:#8f1d22;font-weight:900;letter-spacing:.06em;text-align:center}
 #noticeCard .noticeLead{margin-top:10px;font-size:15.5px;line-height:1.75;color:#54300f}
 #noticeCard .noticeBox{margin-top:13px;padding:13px 15px;background:#fffdf4;border:1.5px solid #d9b878;border-radius:14px}
@@ -210,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。</p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.12</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -239,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.11</div>
+    <div id="verTag">新版 v7.12</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -261,6 +262,8 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
   }
   function accept(){
     var n=el("notice"); if(n)n.style.display="none";
+    window.__noticeAccepted=true;window.__noticeAcceptedAt=Date.now();
+    try{window.dispatchEvent(new Event("notice-accepted"));}catch(e){}
     var nameInput=el("nameInput");
     if(nameInput&&window.innerWidth>700)nameInput.focus();
   }
@@ -272,16 +275,43 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
   bind("btnNoticeRest",function(){showView("noticeRest");});
   bind("btnNoticeAgain",function(){showView("noticeMain");});
   window.__noticeWired=true;
+  /* 手機點按保險：手指輕點按鈕（幾乎沒移動）就在 touchend 直接觸發，
+     不等瀏覽器合成 click——捲動容器或忙碌畫面把 click 吃掉時也點得動。
+     preventDefault 擋掉隨後的合成 click，不會觸發兩次；
+     手指有滑動（捲面板）就不觸發，捲動照常。 */
+  var tapStart=null;
+  document.addEventListener("touchstart",function(e){
+    if(e.touches.length!==1){tapStart=null;return;}
+    var t=e.touches[0];
+    var btn=t.target&&t.target.closest?t.target.closest("button,#creatorMark"):null;
+    tapStart=btn?{btn:btn,x:t.clientX,y:t.clientY,at:Date.now()}:null;
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    var st=tapStart;tapStart=null;
+    if(!st||e.changedTouches.length!==1||e.touches.length>0)return;
+    var t=e.changedTouches[0];
+    if(Date.now()-st.at>800)return;
+    if(Math.abs(t.clientX-st.x)>16||Math.abs(t.clientY-st.y)>16)return;
+    if(st.btn.disabled)return;
+    e.preventDefault();
+    st.btn.click();
+  },{passive:false});
   /* 防卡死看門狗：12 秒後場景畫布還沒出現，代表載入失敗，
      把開始按鈕改成可點的重新載入，不讓玩家卡在沒反應的畫面 */
-  setTimeout(function(){
+  var watchdog=setInterval(function(){
+    if(document.querySelector("#scene canvas")){clearInterval(watchdog);return;}
+    /* 場景等玩家按下「我清楚了」才開始建，讀說明讀多久都不算載入失敗 */
+    if(!window.__noticeAccepted)return;
+    if(Date.now()-(window.__noticeAcceptedAt||0)<25000)return;
+    clearInterval(watchdog);
     var bs=el("btnStart");
-    if(bs&&bs.disabled&&!document.querySelector("#scene canvas")){
+    if(bs&&bs.disabled){
       bs.disabled=false;
+      bs.dataset.reload="1";
       bs.textContent="畫面載入失敗，點我重新載入";
-      bs.addEventListener("click",function(){location.reload();});
+      bs.addEventListener("click",function(){if(bs.dataset.reload)location.reload();});
     }
-  },12000);
+  },4000);
 })();
 </script>
 <script>
@@ -23880,6 +23910,8 @@ function setupUI(){
   }
   function acceptNotice(){
     $("notice").style.display="none";
+    window.__noticeAccepted=true;window.__noticeAcceptedAt=Date.now();
+    try{window.dispatchEvent(new Event("notice-accepted"));}catch(e){}
     var nameInput=$("nameInput");
     if(nameInput&&window.innerWidth>700)nameInput.focus();
   }
@@ -23952,11 +23984,16 @@ function setupUI(){
   });
 }
 function init(){
-  /* 先把選信徒畫面做好讓人能點，3D 場景再分段建立，
-     每段之間讓出主執行緒，點按不會 lag、也不會整頁卡住 */
+  /* 先把選信徒畫面做好讓人能點；3D 場景等玩家按下「我清楚了」才開始建，
+     開頁時主執行緒不被建廟佔滿，手機上說明按鈕一按就反應。
+     建場景時分段進行、每段之間讓出主執行緒，點按不 lag。 */
   buildCharGrid();
   setupUI();
   updateHUD();
+  var building=false;
+  function beginBuild(){
+    if(building)return;building=true;
+    var bs0=$("btnStart");if(bs0&&bs0.disabled)bs0.textContent="廟宇準備中…";
   var steps=[
     function(){initScene();setupControls();animate();},
     buildGround,buildTemple,buildDeities,buildLions,buildProps,
@@ -23982,12 +24019,17 @@ function init(){
       onResize();
       return;
     }
+    var bs=$("btnStart");
+    if(bs&&bs.disabled)bs.textContent="廟宇準備中…（"+(i+1)+"/"+steps.length+"）";
     try{steps[i]();}
     catch(e){if(window.console&&console.warn)console.warn("場景步驟略過",i,e);}
     i++;
-    setTimeout(next,0);
+    setTimeout(next,16);
   }
   setTimeout(next,30);
+  }
+  if(window.__noticeAccepted)beginBuild();
+  else window.addEventListener("notice-accepted",beginBuild,{once:true});
 }
 setTimeout(init,30);
 </script>
