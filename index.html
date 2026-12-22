@@ -158,6 +158,10 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 #noticeCard{width:min(520px,96vw);max-height:90dvh;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:rgba(255,247,230,.98);border:2px solid #b98a3e;border-radius:20px;padding:20px 20px 16px;color:#4a2410;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #noticeCard h1{font-size:25px;line-height:1.35;color:#8f1d22;font-weight:900;letter-spacing:.06em;text-align:center}
 #noticeCard .noticeLead{margin-top:10px;font-size:15.5px;line-height:1.75;color:#54300f}
+#noticeCard .announce{margin-top:13px;padding:11px 14px;background:linear-gradient(180deg,#fdf0d2,#f9e3b4);border:1.5px solid #b98a3e;border-radius:14px;text-align:left}
+#noticeCard .announce .announceTag{display:inline-block;padding:2px 10px;border-radius:999px;background:#8f1d22;color:#ffe9bd;font-size:12.5px;font-weight:900;letter-spacing:.22em;text-indent:.22em}
+#noticeCard .announce p{margin-top:7px;font-size:15px;line-height:1.72;font-weight:700;color:#5b2c12}
+#noticeCard .announce b{color:#8f1d22}
 #noticeCard .noticeBox{margin-top:13px;padding:13px 15px;background:#fffdf4;border:1.5px solid #d9b878;border-radius:14px}
 #noticeCard .noticeBox p{font-size:14.5px;line-height:1.72;color:#54300f;margin:7px 0}
 #noticeCard .noticeBox b{color:#8f1d22}
@@ -200,6 +204,10 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
     <div id="noticeMain">
       <h1 id="noticeTitle">開始前，先說清楚</h1>
       <p class="noticeLead">我因為喜愛廟宇文化，創作了這個遊戲，希望大家能輕鬆認識參拜禮儀，也感受廟宇之美。</p>
+      <div class="announce" role="note" aria-label="公告">
+        <span class="announceTag">公告</span>
+        <p>按左上角「<b>看熱鬧</b>」時，鏡頭會自行移動；沒有提示時，請看<b>左下角按鍵</b>，謝謝。</p>
+      </div>
       <div class="noticeBox">
         <p>• 這是<b>虛構的模擬遊戲</b>，不是真的廟宇，也不是媽祖娘娘或任何神明在線上回應。</p>
         <p>• 遊戲裡的上香、疏文、點燈、求籤與擲筊，都是程式安排的體驗，<b>不會真的傳到廟裡</b>，也不能預測或決定現實生活。</p>
@@ -211,7 +219,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.19</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.20</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +248,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.19</div>
+    <div id="verTag">新版 v7.20</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -22875,7 +22883,7 @@ function extraWatchParade(){
     var d=Math.hypot(st.x-4.6,st.z-14.6);
     if(d<best){best=d;seat=st;}
   });
-  toast("到廟外長椅坐下看熱鬧：鏡頭先看煙花，再看進香團，也可以自己拖曳調整角度…",4600);
+  toast("看熱鬧：鏡頭會自行移動，先看煙花，再看進香團；沒有提示時，請看左下角按鍵，謝謝。",5200);
   /* 先煙花：坐下先放一輪迎賓煙花，鏡頭抬頭看完再轉向進香團 */
   for(var fwi=0;fwi<5;fwi++)(function(k){setTimeout(function(){
     if(G.watching)launchFirework(-6+k*3,10.5);
