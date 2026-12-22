@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.12</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.13</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.12</div>
+    <div id="verTag">新版 v7.13</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -267,7 +267,17 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
     var nameInput=el("nameInput");
     if(nameInput&&window.innerWidth>700)nameInput.focus();
   }
-  function bind(id,fn){var b=el(id); if(b)b.addEventListener("click",fn);}
+  function bind(id,fn){var b=el(id); if(!b)return;
+    var last=0;
+    function fire(){var now=Date.now(); if(now-last<400)return; last=now; fn();}
+    b.addEventListener("click",fire);
+    /* 電腦滑鼠／觸控筆：放開按鈕就立刻反應，不等 click 合成，
+       畫面忙碌時也不會覺得點了沒反應；400ms 內只觸發一次 */
+    b.addEventListener("pointerup",function(e){
+      if(e.pointerType==="touch")return; /* 手指走下方 touchend 保險 */
+      fire();
+    });
+  }
   bind("btnNoticeClear",accept);
   bind("btnNoticeClear2",accept);
   bind("btnNoticeClear3",accept);
@@ -6071,7 +6081,7 @@ function sfxGong(){
 /* ================= 3D 場景基礎 ================= */
 var scene,camera,renderer,clock;
 var sceneReady=false,sunLight=null;
-var hemiLight=null,fillLight=null,altarLightRef=null,hallLightRef=null,skyMat=null,westLight=null,eastLight=null;
+var hemiLight=null,fillLight=null,altarLightRef=null,hallLightRef=null,skyMat=null,westLight=null,eastLight=null,deityFillRef=null;
 var starMat=null,moonMesh=null,sunMesh=null,poolLight=null,pavilionLight=null,courtyardLight=null;
 var outdoorLampMats=[],outdoorGlows=[],outdoorPools=[],facadeSpots=[]; /* 廟外裝置燈：庭院燈＋投射燈 */
 var _outdoorPanelMat=null,_outdoorLensMat=null;
@@ -6692,6 +6702,15 @@ function fovForAspect(a){
   /* 手機直式畫面窄，視角要放寬，藍天、廟宇、地面、信徒才同時入鏡 */
   return a<0.62?66:(a<0.9?58:(a<1.25?52:48));
 }
+function pixelRatioFor(){
+  /* 解析度封頂：電腦大螢幕不再用滿版高解析度硬撐，總像素有上限，
+     畫面一樣清楚、速度明顯變順；精緻模式上限放寬 */
+  var vs=viewSize();
+  var cap=isSmooth()?(IS_MOBILE?0.85:1.0):(IS_MOBILE?1.35:1.5);
+  var maxPx=isSmooth()?1350000:2600000;
+  var byArea=Math.sqrt(maxPx/Math.max(1,vs.w*vs.h));
+  return Math.max(0.55,Math.min(devicePixelRatio||1,cap,byArea));
+}
 function initScene(){
   scene=new THREE.Scene();
   /* 背景底色 + 霧推遠：天空、遠山、樹林都要看得見，不能被霧洗掉 */
@@ -6700,8 +6719,8 @@ function initScene(){
   var vs=viewSize();
   camera=new THREE.PerspectiveCamera(fovForAspect(vs.w/vs.h),vs.w/vs.h,0.1,320);
   camera.position.set(0,7.4,24.8);camera.lookAt(0,1.4,12.6);
-  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,isSmooth()?(IS_MOBILE?0.95:1.1):(IS_MOBILE?1.35:1.75))); /* 畫面清晰不糊，卡頓時自動降載接手 */ /* 流暢預設大幅降解析度下限 */
+  renderer=new THREE.WebGLRenderer({antialias:true,stencil:false,powerPreference:"high-performance"});
+  renderer.setPixelRatio(pixelRatioFor()); /* 解析度封頂，電腦版不再卡頓 */
   renderer.setSize(vs.w,vs.h,false);
   renderer.domElement.style.width="100%";
   renderer.domElement.style.height="100%";
@@ -6852,6 +6871,8 @@ function onResize(){
   camera.aspect=vs.w/vs.h;
   camera.fov=fovForAspect(camera.aspect);
   camera.updateProjectionMatrix();
+  var capR=pixelRatioFor();
+  if(renderer.getPixelRatio()>capR)renderer.setPixelRatio(capR);
   renderer.setSize(vs.w,vs.h,false);
   renderer.shadowMap.needsUpdate=true;
 }
@@ -9345,7 +9366,7 @@ function buildDeities(){
   deitySpot.target.position.set(0,3.4,-12.8);
   scene.add(deitySpot);scene.add(deitySpot.target);
   var deityFill=new THREE.PointLight(0xffe4b8,7,13,1.8);
-  deityFill.position.set(0,3.2,-8.6);scene.add(deityFill);
+  deityFill.position.set(0,3.2,-8.6);scene.add(deityFill);deityFillRef=deityFill;
   /* 將軍名牌 */
   var p1=textPlane("千 里 眼",1.3,0.42,"#2b1a10","#f0c75e",72,false);
   p1.position.set(-3.6,1.35,-11.15);scene.add(p1);
@@ -19016,8 +19037,8 @@ function updateDayNight(dt){
   if(poolLight){poolLight.intensity=20*lamp;poolLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由西側燈涵蓋 */
   if(pavilionLight){pavilionLight.intensity=18*lamp;pavilionLight.visible=!isSmooth()&&lamp>0.25;}
   if(courtyardLight){courtyardLight.intensity=26*lamp;courtyardLight.visible=lamp>0.25;}
-  if(westLight){westLight.intensity=21*lamp;westLight.visible=lamp>0.25;}
-  if(eastLight){eastLight.intensity=22*lamp;eastLight.visible=lamp>0.25;} /* 溫和暖光，石板地面不洗白、設施仍看得清 */
+  if(westLight){westLight.intensity=21*lamp;westLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由廟埕燈涵蓋 */
+  if(eastLight){eastLight.intensity=22*lamp;eastLight.visible=!isSmooth()&&lamp>0.25;} /* 流暢由廟埕燈涵蓋，石板地面不洗白 */
   /* 廟外裝置燈：傍晚自動開燈、白天關，庭院燈與投射燈一起亮 */
   var duskK=Math.max(0,Math.min(1,(lamp-0.3)/0.45));
   duskK=duskK*duskK*(3-2*duskK);
@@ -19192,15 +19213,14 @@ function applyQualityMode(mode,announce){
   fxEvery=smooth?4:(IS_MOBILE?2:1);
   paradeEvery=smooth?3:(IS_MOBILE?2:1);
   dnEvery=smooth?12:4;
-  shadowEvery=smooth?999:(IS_MOBILE?2:1);
+  shadowEvery=smooth?999:2;
   var btn=document.getElementById("btnQuality");
   if(btn){
     btn.textContent=smooth?"畫質・流暢":"畫質・精緻";
     btn.setAttribute("aria-label",smooth?"畫質目前流暢，點按切換精緻":"畫質目前精緻，點按切換流暢");
   }
   if(renderer){
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,
-      smooth?(IS_MOBILE?0.85:1.0):(IS_MOBILE?1.35:1.75)));
+    renderer.setPixelRatio(pixelRatioFor());
     if(renderer.shadowMap.enabled===smooth){
       renderer.shadowMap.enabled=!smooth;
       if(scene)scene.traverse(function(o){
@@ -19221,6 +19241,7 @@ function applyQualityMode(mode,announce){
     }
   }
   if(fillLight)fillLight.visible=true; /* 補光夜晚照亮設施，流暢模式也保留 */
+  if(deityFillRef)deityFillRef.visible=!smooth; /* 流暢模式神龕靠神案燈＋殿內燈，少一盞點光源快很多 */
   /* 香客：保留無障礙、哭泣與陪伴家人、上班族、護理師、老奶奶、拿香信徒與必要廟務；
      其餘陪拜、休息與非必要人員在流暢模式先休息，精緻模式全回來 */
   var sitterKept=0;
@@ -19278,7 +19299,7 @@ function animate(){
   /* 還在選信徒時畫面降到約 20fps，選項點按不被 3D 渲染拖住；
      參拜中不鎖幀率，手機跑得動就順暢 60fps，跑不動由自動降畫質接手 */
   var now=performance.now();
-  if(now-lastRenderAt<(!G.started?48:0))return;
+  if(now-lastRenderAt<(!G.started?66:0))return;
   lastRenderAt=now;
   var dt=Math.min(pendingDt,0.2);pendingDt=0;
   frameCount++;
@@ -19317,20 +19338,24 @@ function animate(){
   try{tickCrowd(dt);}catch(e){} /* 香客數量隨機增多減少 */
   if(frameCount%6===0)try{refreshActionBtn();}catch(e){}
   if(frameCount%20===0&&AC&&!document.hidden){ensureAudio();if(!musicTimer)startMusic();else musicTick();} /* 音訊看門狗：畫面迴圈也幫忙排音符，計時器被延遲音樂也不卡 */
+  var renderT0=performance.now();
   renderer.render(scene,camera);
-  /* 自動降載：還卡就一秒內逐步再降，不等玩家忍耐。
+  var renderMs=performance.now()-renderT0;
+  /* 自動降載：還卡就半秒內逐步再降，不等玩家忍耐；選信徒畫面也算，
+     還沒開始參拜就先降好，點按鈕不被畫面拖住。
      流暢模式先降解析度與更新頻率，最後減人與煙；精緻模式逐步降到關陰影。 */
-  if(G.started&&rawDt>0&&rawDt<0.5){
-    frameMsAvg=frameMsAvg*0.9+rawDt*1000*0.1;
-    if(++qualityFrames>=60){
+  var costMs=G.started?Math.max(renderMs,Math.min(rawDt*1000,100)):renderMs;
+  if(costMs>0&&costMs<500){
+    frameMsAvg=frameMsAvg*0.85+costMs*0.15;
+    if(++qualityFrames>=30){
       qualityFrames=0;
-      if(frameMsAvg>20){
+      if(frameMsAvg>(G.started?20.5:26)){
         if(isSmooth()&&qualityStep<4){
           qualityStep++;
-          if(qualityStep===1)renderer.setPixelRatio(IS_MOBILE?0.75:0.9);
+          if(qualityStep===1)renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.75:0.8));
           else if(qualityStep===2){npcEvery=4;fxEvery=6;paradeEvery=4;dnEvery=18;}
           else if(qualityStep===3){
-            renderer.setPixelRatio(IS_MOBILE?0.65:0.8);
+            renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),IS_MOBILE?0.65:0.68));
             npcs.forEach(function(n){
               if(n.roaming&&["nurse","suit"].indexOf(n.kind)>=0||n.name==="老奶奶"){
                 n.qualityHidden=true;n.human.g.visible=false;
@@ -19428,15 +19453,16 @@ function refreshActionBtn(){
   var btn=$("btnAction");
   /* 還沒開始參拜時不顯示下方按鈕與搖桿，不透出開始卡片擋字 */
   var preStart=!G.started;
-  btn.style.display=preStart?"none":"";
+  var disp=preStart?"none":"";
+  if(btn.style.display!==disp)btn.style.display=disp;
   var joyEl=$("joy"),joyHintEl=$("joyHint");
-  if(joyEl)joyEl.style.display=preStart?"none":"";
-  if(joyHintEl)joyHintEl.style.display=preStart?"none":"";
+  if(joyEl&&joyEl.style.display!==disp)joyEl.style.display=disp;
+  if(joyHintEl&&joyHintEl.style.display!==disp)joyHintEl.style.display=disp;
   /* 放下／換香不顯示在右上角：改在第二禮點香面板裡選 */
   updateMarquee();
   var outBtn=$("btnOutside");
   /* 到廟外固定右上角：開始參拜後一直顯示（已在廟外時先隱藏） */
-  if(outBtn)outBtn.style.display=(G.started&&!G.watching)?"":"none";
+  if(outBtn){var od=(G.started&&!G.watching)?"":"none";if(outBtn.style.display!==od)outBtn.style.display=od;}
   var label;
   if(!G.started)label="開始參拜";
   else if(G.watching)label=G.completed?"看完了・回選單":"看完了・回廟裡繼續參拜";
@@ -23994,37 +24020,45 @@ function init(){
   function beginBuild(){
     if(building)return;building=true;
     var bs0=$("btnStart");if(bs0&&bs0.disabled)bs0.textContent="廟宇準備中…";
+  /* 順序：廟宇與主角先好就能開始參拜，香客與進香團在背景慢慢進場，
+     不讓玩家等全部建完才點得到「前往媽祖廟」 */
   var steps=[
-    function(){initScene();setupControls();animate();},
+    function(){initScene();setupControls();}, /* 建廟期間不畫 3D，主執行緒專心建場景，按鈕點按不卡 */
     buildGround,buildTemple,buildDeities,buildLions,buildProps,
     function(){pruneSmallShadows();},
-    createNPCs,createParade,
+    function(){createPlayer(G.charCfg);},
     function(){applyQualityMode(QUALITY_MODE,false);},
-    function(){createPlayer(G.charCfg);}
+    createNPCs,createParade,
+    function(){applyQualityMode(QUALITY_MODE,false);} /* 香客進場後依畫質模式調整人數 */
   ];
-  var i=0;
-  function next(){
-    if(i>=steps.length){
-      var bs=$("btnStart");
-      bs.disabled=false;
-      /* 場景與主角都在就能正常開始；單一裝飾步驟出錯不擋參拜 */
-      if(renderer&&scene&&camera&&player){
-        sceneReady=true;
-        delete bs.dataset.reload;
-        bs.textContent=G.started?"換好，繼續參拜":"前往媽祖廟";
-      }else{
-        bs.dataset.reload="1";
-        bs.textContent="畫面準備失敗，點我重新載入";
-      }
-      onResize();
-      return;
-    }
+  var readyAt=9; /* 前 9 步完成（廟＋主角）就先開放開始 */
+  var i=0,ready=false;
+  function openStart(){
+    if(ready)return;ready=true;
+    animate(); /* 廟與主角好了才開始畫面迴圈，不再邊建邊畫互相拖慢 */
     var bs=$("btnStart");
-    if(bs&&bs.disabled)bs.textContent="廟宇準備中…（"+(i+1)+"/"+steps.length+"）";
+    bs.disabled=false;
+    /* 場景與主角都在就能正常開始；單一裝飾步驟出錯不擋參拜 */
+    if(renderer&&scene&&camera&&player){
+      sceneReady=true;
+      delete bs.dataset.reload;
+      bs.textContent=G.started?"換好，繼續參拜":"前往媽祖廟";
+    }else{
+      bs.dataset.reload="1";
+      bs.textContent="畫面準備失敗，點我重新載入";
+    }
+    onResize();
+  }
+  function next(){
+    if(i>=steps.length){openStart();return;}
+    var bs=$("btnStart");
+    if(bs&&bs.disabled)bs.textContent="廟宇準備中…（"+Math.min(i+1,readyAt)+"/"+readyAt+"）";
     try{steps[i]();}
     catch(e){if(window.console&&console.warn)console.warn("場景步驟略過",i,e);}
     i++;
-    setTimeout(next,16);
+    if(i===readyAt)openStart();
+    /* 背景補香客／進香團時多讓一點時間給畫面與點按 */
+    setTimeout(next,ready?60:16);
   }
   setTimeout(next,30);
   }
