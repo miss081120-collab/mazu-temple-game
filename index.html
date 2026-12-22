@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.21</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.22</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.21</div>
+    <div id="verTag">新版 v7.22</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -6088,6 +6088,7 @@ var _outdoorPanelMat=null,_outdoorLensMat=null;
 function outdoorPanelMat(){
   if(!_outdoorPanelMat){
     _outdoorPanelMat=new THREE.MeshStandardMaterial({color:0xfff3da,emissive:0xffb85e,emissiveIntensity:0.06,roughness:0.55});
+    _outdoorPanelMat.userData.noMerge=true; /* 日夜系統會改亮度，不合併 */
     outdoorLampMats.push({m:_outdoorPanelMat,day:0.06,night:2.1}); /* 夜晚柔和暖光，不刺眼 */
   }
   return _outdoorPanelMat;
@@ -6095,6 +6096,7 @@ function outdoorPanelMat(){
 function outdoorLensMat(){
   if(!_outdoorLensMat){
     _outdoorLensMat=new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0xffd9a0,emissiveIntensity:0.05,roughness:0.35});
+    _outdoorLensMat.userData.noMerge=true;
     outdoorLampMats.push({m:_outdoorLensMat,day:0.05,night:2.6});
   }
   return _outdoorLensMat;
@@ -6336,20 +6338,28 @@ function lacquerMat(color){
 }
 /* 橢球體（寫實人物的主要形體）：共用同一顆單位球幾何，
    幾千個零件不再各建一份，載入與選信徒都快很多 */
-var UNIT_SPHERE=null;
-function unitSphere(){
-  if(!UNIT_SPHERE){UNIT_SPHERE=new THREE.SphereGeometry(1,12,8); /* 電腦手機同一細分：幾千零件的頂點量直接少四成，輪廓一樣圓滑 */ /* 輪廓更圓滑逼真，共用幾何不增加繪製次數 */UNIT_SPHERE.userData.shared=true;}
-  return UNIT_SPHERE;
+var SPHERE_GEOS={};
+/* 球體依零件大小分三級細分：大零件圓滑不變，小零件（手指、鈕釦、珠子）
+   用少面球，肉眼看不出差別，幾千個零件的頂點量直接少一半以上 */
+function sphereGeoFor(r){
+  var tier=r>=0.09?0:(r>=0.035?1:2);
+  if(!SPHERE_GEOS[tier]){
+    var g=tier===0?new THREE.SphereGeometry(1,12,8)
+      :(tier===1?new THREE.SphereGeometry(1,9,6):new THREE.SphereGeometry(1,7,5));
+    g.userData.shared=true;SPHERE_GEOS[tier]=g;
+  }
+  return SPHERE_GEOS[tier];
 }
+function unitSphere(){return sphereGeoFor(1);}
 function ell(rx,ry,rz,material,x,y,z,parent){
-  var m=new THREE.Mesh(unitSphere(),material);
+  var m=new THREE.Mesh(sphereGeoFor(Math.max(rx,ry,rz)),material);
   m.scale.set(rx,ry,rz);m.position.set(x||0,y||0,z||0);
   m.castShadow=true;m.receiveShadow=true;
   (parent||scene).add(m);return m;
 }
 /* 從關節往下垂的肢段（上粗下細） */
 function limbDown(parent,yOff,len,rTop,rBottom,material){
-  var m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,len,9),material);
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,len,8),material);
   m.position.y=yOff-len/2;m.castShadow=true;m.receiveShadow=true;
   parent.add(m);return m;
 }
@@ -6364,7 +6374,7 @@ function cyl(rt,rb,h,color,x,y,z,parent,seg,rough,metal){
   (parent||scene).add(m);return m;
 }
 function sph(r,color,x,y,z,parent,sx,sy,sz,rough){
-  var m=new THREE.Mesh(unitSphere(),mat(color,rough==null?0.65:rough));
+  var m=new THREE.Mesh(sphereGeoFor(r*Math.max(sx||1,sy||1,sz||1)),mat(color,rough==null?0.65:rough));
   m.position.set(x||0,y||0,z||0);m.scale.set(r*(sx||1),r*(sy||1),r*(sz||1));
   m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m;
 }
@@ -6394,10 +6404,93 @@ function textPlane(text,w,h,bg,fg,fontPx,vertical){
     new THREE.MeshStandardMaterial({map:tex,roughness:0.8,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:0.3})); /* 夜晚牌面也讀得到字 */
   m.castShadow=false;m.receiveShadow=true;return m;
 }
-/* 剛性零件合併：人物、進香團、陣頭每個關節裡同材質的零件合成一個網格，
+/* 剛性零件合併：人物、進香團、陣頭每個關節裡的零件合成少數網格，
    關節照常轉動、姿勢與長相完全不變，但繪製呼叫從幾千次降到幾百次，
    電腦與手機的 CPU 都輕鬆很多，解析度也能拉回清楚不糊。
+   同貼圖、同光澤的零件不分顏色一起合：顏色烘進頂點色，
+   衣色、膚色、髮色、配件色全部原樣保留。
    透明、會被單獨動畫控制（裙襬）、有子物件的零件都不合併。 */
+var MERGED_MAT_CACHE={};
+function mergeGroupKey(o,allowTransparent){
+  var m=o.material,g=o.geometry;
+  if(!m||Array.isArray(m)||(m.transparent&&!allowTransparent)||m.isShaderMaterial||!m.color)return null;
+  if(m.userData&&m.userData.noMerge)return null;
+  if((m.map||m.emissiveMap||m.bumpMap||m.normalMap)&&!g.attributes.uv)return null;
+  var names=Object.keys(g.attributes);
+  for(var ni=0;ni<names.length;ni++)
+    if(["position","normal","uv","color"].indexOf(names[ni])<0)return null;
+  function texId(t){return t?t.uuid:"-";}
+  return [m.type,texId(m.map),texId(m.emissiveMap),texId(m.bumpMap),
+    texId(m.normalMap),texId(m.roughnessMap),texId(m.metalnessMap),texId(m.aoMap),
+    m.emissive?m.emissive.getHexString():"-",
+    Math.round((m.emissiveIntensity||0)*20),
+    Math.round((m.roughness==null?0:m.roughness)*10),
+    Math.round((m.metalness||0)*10),
+    Math.round((m.envMapIntensity==null?1:m.envMapIntensity)*5),
+    m.side,m.flatShading?1:0,m.alphaTest||0,
+    m.toneMapped?1:0,o.renderOrder,
+    g.attributes.uv?1:0].join("|");
+}
+function mergedMaterialFor(key,srcMat){
+  if(MERGED_MAT_CACHE[key])return MERGED_MAT_CACHE[key];
+  var m=srcMat.clone();
+  m.color.setRGB(1,1,1);m.vertexColors=true;
+  /* 流暢模式不算凹凸：合併材質直接拿掉，切精緻時由畫質系統加回 */
+  if(m.bumpMap&&typeof isSmooth==="function"&&isSmooth()){
+    m.userData.__bump=m.bumpMap;m.bumpMap=null;
+  }else if(!m.bumpMap&&srcMat.userData&&srcMat.userData.__bump){
+    m.userData.__bump=srcMat.userData.__bump; /* 來源凹凸已被流暢模式拿掉，切精緻加回 */
+  }
+  MERGED_MAT_CACHE[key]=m;return m;
+}
+/* 把一組零件烘成一個幾何：位置、法線、UV 照舊，顏色烘進頂點色 */
+function buildMergedGeometry(items,matrixOf){
+  var totalV=0,totalI=0;
+  items.forEach(function(o){
+    var g=o.geometry;
+    totalV+=g.attributes.position.count;
+    totalI+=g.index?g.index.count:g.attributes.position.count;
+  });
+  var hasUv=!!items[0].geometry.attributes.uv;
+  var pos=new Float32Array(totalV*3),nor=new Float32Array(totalV*3);
+  var col=new Float32Array(totalV*3);
+  var uv=hasUv?new Float32Array(totalV*2):null;
+  var idx=new Uint32Array(totalI);
+  var vOff=0,iOff=0;
+  var v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  items.forEach(function(o){
+    var g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
+    var ca=g.attributes.color,mc=o.material.color;
+    var mx=matrixOf(o);
+    nm.getNormalMatrix(mx);
+    for(var i=0;i<pa.count;i++){
+      v.fromBufferAttribute(pa,i).applyMatrix4(mx);
+      pos[(vOff+i)*3]=v.x;pos[(vOff+i)*3+1]=v.y;pos[(vOff+i)*3+2]=v.z;
+      v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
+      nor[(vOff+i)*3]=v.x;nor[(vOff+i)*3+1]=v.y;nor[(vOff+i)*3+2]=v.z;
+      if(uv&&ua){uv[(vOff+i)*2]=ua.getX(i);uv[(vOff+i)*2+1]=ua.getY(i);}
+      var cr=mc.r,cg=mc.g,cb=mc.b;
+      if(ca){cr*=ca.getX(i);cg*=ca.getY(i);cb*=ca.getZ(i);}
+      col[(vOff+i)*3]=cr;col[(vOff+i)*3+1]=cg;col[(vOff+i)*3+2]=cb;
+    }
+    if(g.index){
+      for(var j=0;j<g.index.count;j++)idx[iOff+j]=vOff+g.index.getX(j);
+      iOff+=g.index.count;
+    }else{
+      for(var j2=0;j2<pa.count;j2++)idx[iOff+j2]=vOff+j2;
+      iOff+=pa.count;
+    }
+    vOff+=pa.count;
+  });
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
+  geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+  if(uv)geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
+  geo.computeBoundingSphere();
+  return geo;
+}
 function mergeRigidParts(root){
   if(!root)return;
   var parents=[];
@@ -6406,61 +6499,25 @@ function mergeRigidParts(root){
     var groups=new Map();
     parent.children.slice().forEach(function(o){
       if(!o.isMesh||o.children.length||!o.visible||o.userData.noMerge)return;
-      if(Array.isArray(o.material)||!o.material||o.material.transparent)return;
       var g=o.geometry;
       if(!g||!g.attributes.position||!g.attributes.normal)return;
       if(o.morphTargetInfluences&&o.morphTargetInfluences.length)return;
-      var names=Object.keys(g.attributes);
-      for(var ni=0;ni<names.length;ni++)
-        if(["position","normal","uv"].indexOf(names[ni])<0)return;
+      var key=mergeGroupKey(o);
+      if(!key)return;
       o.updateMatrix();
       if(o.matrix.determinant()<0)return;
-      var key=o.material.uuid+"|"+(o.castShadow?1:0)+"|"+(o.receiveShadow?1:0)+
-        "|"+o.renderOrder+"|"+(g.attributes.uv?1:0)+"|"+(o.frustumCulled?1:0);
-      if(!groups.has(key))groups.set(key,{mat:o.material,cast:o.castShadow,
-        recv:o.receiveShadow,order:o.renderOrder,cull:o.frustumCulled,items:[]});
-      groups.get(key).items.push(o);
+      key+="|"+(o.frustumCulled?1:0);
+      if(!groups.has(key))groups.set(key,{key:key,srcMat:o.material,
+        cast:false,recv:false,order:o.renderOrder,
+        cull:o.frustumCulled,items:[]});
+      var gr0=groups.get(key);
+      gr0.cast=gr0.cast||o.castShadow;gr0.recv=gr0.recv||o.receiveShadow;
+      gr0.items.push(o);
     });
     groups.forEach(function(gr){
       if(gr.items.length<2)return;
-      var totalV=0,totalI=0;
-      gr.items.forEach(function(o){
-        var g=o.geometry;
-        totalV+=g.attributes.position.count;
-        totalI+=g.index?g.index.count:g.attributes.position.count;
-      });
-      var hasUv=!!gr.items[0].geometry.attributes.uv;
-      var pos=new Float32Array(totalV*3),nor=new Float32Array(totalV*3);
-      var uv=hasUv?new Float32Array(totalV*2):null;
-      var idx=new Uint32Array(totalI);
-      var vOff=0,iOff=0;
-      var v=new THREE.Vector3(),nm=new THREE.Matrix3();
-      gr.items.forEach(function(o){
-        var g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
-        nm.getNormalMatrix(o.matrix);
-        for(var i=0;i<pa.count;i++){
-          v.fromBufferAttribute(pa,i).applyMatrix4(o.matrix);
-          pos[(vOff+i)*3]=v.x;pos[(vOff+i)*3+1]=v.y;pos[(vOff+i)*3+2]=v.z;
-          v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
-          nor[(vOff+i)*3]=v.x;nor[(vOff+i)*3+1]=v.y;nor[(vOff+i)*3+2]=v.z;
-          if(uv&&ua){uv[(vOff+i)*2]=ua.getX(i);uv[(vOff+i)*2+1]=ua.getY(i);}
-        }
-        if(g.index){
-          for(var j=0;j<g.index.count;j++)idx[iOff+j]=vOff+g.index.getX(j);
-          iOff+=g.index.count;
-        }else{
-          for(var j2=0;j2<pa.count;j2++)idx[iOff+j2]=vOff+j2;
-          iOff+=pa.count;
-        }
-        vOff+=pa.count;
-      });
-      var geo=new THREE.BufferGeometry();
-      geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-      geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
-      if(uv)geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
-      geo.setIndex(new THREE.BufferAttribute(idx,1));
-      geo.computeBoundingSphere();
-      var mesh=new THREE.Mesh(geo,gr.mat);
+      var geo=buildMergedGeometry(gr.items,function(o){return o.matrix;});
+      var mesh=new THREE.Mesh(geo,mergedMaterialFor(gr.key,gr.srcMat));
       mesh.castShadow=gr.cast;mesh.receiveShadow=gr.recv;
       mesh.renderOrder=gr.order;mesh.frustumCulled=gr.cull;
       mesh.matrixAutoUpdate=false;
@@ -6471,6 +6528,57 @@ function mergeRigidParts(root){
 }
 /* 零件矩陣凍結：零件相對關節/群組不動時，每格只算關節、不逐件重算矩陣。
    except 是會自己移位的零件（如裙腰），保留自動更新。 */
+/* 廟正面牆、屋頂、匾額淡出群組：一百多個透明零件跨材質合併成少數網格，
+   淡出材質清單換成合併後的材質，鏡頭進殿淡出照常，繪製呼叫大減 */
+function mergeFadeGroup(){
+  if(!fadeGroup||!fadeMats.length)return;
+  var fadeSet=new Set(fadeMats);
+  fadeGroup.updateMatrixWorld(true);
+  var inv=new THREE.Matrix4().copy(fadeGroup.matrixWorld).invert();
+  var groups=new Map(),away=[];
+  fadeGroup.traverse(function(o){
+    if(!o.isMesh||o.children.length||Array.isArray(o.material))return;
+    if(!fadeSet.has(o.material))return; /* 只合併會淡出的零件，其餘照舊 */
+    var g=o.geometry;
+    if(!g||!g.attributes.position||!g.attributes.normal)return;
+    if(o.matrixWorld.determinant()<0)return;
+    var key=mergeGroupKey(o,true);
+    if(!key)return;
+    key="fade|"+key;
+    if(!groups.has(key))groups.set(key,{key:key,srcMat:o.material,
+      cast:false,recv:false,order:o.renderOrder,items:[]});
+    var gr=groups.get(key);
+    gr.cast=gr.cast||o.castShadow;gr.recv=gr.recv||o.receiveShadow;
+    gr.items.push(o);
+  });
+  var newMats=[];
+  groups.forEach(function(gr){
+    if(gr.items.length<2){
+      gr.items.forEach(function(o){newMats.push(o.material);});
+      return;
+    }
+    var geo=buildMergedGeometry(gr.items,function(o){
+      return new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+    });
+    var mat=mergedMaterialFor(gr.key,gr.srcMat);
+    mat.transparent=true;mat.opacity=1;
+    var mesh=new THREE.Mesh(geo,mat);
+    mesh.castShadow=gr.cast;mesh.receiveShadow=gr.recv;mesh.renderOrder=gr.order;
+    mesh.matrixAutoUpdate=false;
+    fadeGroup.add(mesh);
+    newMats.push(mat);
+    gr.items.forEach(function(o){away.push(o);});
+  });
+  away.forEach(function(o){if(o.parent)o.parent.remove(o);});
+  /* 沒合併到的淡出材質（門神門扇六面材質等）照樣保留在清單裡 */
+  fadeGroup.traverse(function(o){
+    if(!o.isMesh)return;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+      if(fadeSet.has(m)&&newMats.indexOf(m)<0)newMats.push(m);
+    });
+  });
+  fadeMats=newMats;
+}
 function freezeLeaves(root,except){
   if(!root)return;
   root.traverse(function(o){
@@ -6642,7 +6750,7 @@ function leafMat(dark){
 function leafCluster(rx,ry,rz,material,x,y,z,parent,seed){
   if(!LEAF_GEOS){
     LEAF_GEOS=[0,1,2].map(function(v){
-      var geo=new THREE.SphereGeometry(1,20,14);
+      var geo=new THREE.SphereGeometry(1,12,8); /* 葉團面數大減，凹凸噪聲與葉紋不變，樹冠一樣不規則 */
       var pos=geo.attributes.position;
       for(var i=0;i<pos.count;i++){
         var vx=pos.getX(i),vy=pos.getY(i),vz=pos.getZ(i);
@@ -8144,21 +8252,25 @@ function buildTemple(){
 function makeLantern(x,y,z){
   var g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
   cyl(0.015,0.015,0.7,0x3a2a1c,0,0.62,0,g,6,0.9);
-  var tex=canvasTex(256,256,function(gg,w,h){
-    gg.fillStyle="#c22e2e";gg.fillRect(0,0,w,h);
-    gg.strokeStyle="rgba(120,20,16,0.55)";gg.lineWidth=3;
-    for(var i=0;i<=8;i++){gg.beginPath();gg.moveTo(i*w/8,0);gg.lineTo(i*w/8,h);gg.stroke();}
-    gg.fillStyle="#f6d98a";gg.font="900 118px 'Noto Serif TC',serif";
-    gg.textAlign="center";gg.textBaseline="middle";gg.fillText("福",w/2,h/2);
-  });
-  var body=new THREE.Mesh(new THREE.SphereGeometry(0.34,22,16),
-    new THREE.MeshStandardMaterial({map:tex,roughness:0.7,emissive:0xaa3311,emissiveIntensity:0.55,emissiveMap:tex}));
+  /* 燈籠共用一張福字貼圖與材質：不再每盞各建一張，夜晚亮度一起調整 */
+  if(!window.__lanternBodyMat){
+    var tex=canvasTex(256,256,function(gg,w,h){
+      gg.fillStyle="#c22e2e";gg.fillRect(0,0,w,h);
+      gg.strokeStyle="rgba(120,20,16,0.55)";gg.lineWidth=3;
+      for(var i=0;i<=8;i++){gg.beginPath();gg.moveTo(i*w/8,0);gg.lineTo(i*w/8,h);gg.stroke();}
+      gg.fillStyle="#f6d98a";gg.font="900 118px 'Noto Serif TC',serif";
+      gg.textAlign="center";gg.textBaseline="middle";gg.fillText("福",w/2,h/2);
+    });
+    window.__lanternBodyMat=new THREE.MeshStandardMaterial({map:tex,roughness:0.7,
+      emissive:0xaa3311,emissiveIntensity:0.55,emissiveMap:tex});
+  }
+  var body=new THREE.Mesh(new THREE.SphereGeometry(0.34,17,12),window.__lanternBodyMat);
   body.scale.y=0.86;body.castShadow=true;g.add(body);
   cyl(0.13,0.13,0.07,0xd4a44a,0,0.31,0,g,14,0.4,0.7);
   cyl(0.13,0.13,0.07,0xd4a44a,0,-0.31,0,g,14,0.4,0.7);
   for(var i=0;i<7;i++)cyl(0.008,0.008,0.34,0xe9c46a,(i-3)*0.035,-0.52,0,g,4,0.9);
   g.userData.ph=Math.random()*6.28;
-  mergeRigidParts(g);
+  mergeRigidParts(g);freezeLeaves(g,null);
   lanterns.push(g);
   return g;
 }
@@ -8252,7 +8364,7 @@ function robeTexture(base,accent,motif){
    那正是舊版看起來像面具、圓瞪眼、香腸嘴的原因。
    五官比例依真人三庭：眉約在頭高上段、眼在中線、鼻底與下巴等距。 */
 function makeHeadMesh(rx,ry,rz,material,jaw){
-  var geo=new THREE.SphereGeometry(1,26,19); /* 頭型細分收斂：輪廓一樣圓，人物頂點大減 */
+  var geo=ry>=0.3?new THREE.SphereGeometry(1,26,19):new THREE.SphereGeometry(1,18,13); /* 神像頭型維持精細，信徒頭型細分收斂：輪廓一樣圓，人物頂點大減 */
   var pos=geo.attributes.position;
   jaw=jaw==null?0.17:jaw;
   for(var i=0;i<pos.count;i++){
@@ -8536,7 +8648,8 @@ function faceFeatures(g,opts){
   var skinDark=texMat(shadeHex(opts.skin,0.9),"skin",0.6);
   var earScale=opts.earScale||1;
   /* 貼合頭型的臉面層：邊緣透明，側面看不出一張面具 */
-  var patchGeo=new THREE.PlaneGeometry(rx*1.84,ry*1.86,18,18);
+  var patchSeg=(opts.kind==="mazu"||opts.kind==="general")?16:11;
+  var patchGeo=new THREE.PlaneGeometry(rx*1.84,ry*1.86,patchSeg,patchSeg); /* 信徒臉面層降細分，五官貼圖不變 */
   var pp=patchGeo.attributes.position;
   for(var i=0;i<pp.count;i++){
     var px=pp.getX(i),py=pp.getY(i);
@@ -11466,6 +11579,7 @@ function buildTurtle(scale,shellCol,skinCol){
   var tail=new THREE.Mesh(new THREE.ConeGeometry(0.032,0.13,10),skinMat);
   tail.position.set(0,0,-0.31);tail.rotation.x=-Math.PI/1.85;
   tail.castShadow=true;g.add(tail);
+  mergeRigidParts(g);freezeLeaves(g,null); /* 烏龜零件合併，頭與四肢照常動 */
   g.scale.set(scale,scale,scale);
   return {g:g,head:headG,legs:legs};
 }
@@ -11488,7 +11602,7 @@ function buildPool(){
     for(var i=0;i<500;i++){gg.fillStyle="rgba(255,255,255,0.10)";gg.fillRect((i*67)%w,(i*41)%h,3,2);}
   });
   stoneTex.wrapS=THREE.RepeatWrapping;stoneTex.repeat.set(3,1);
-  var wall=new THREE.Mesh(new THREE.CylinderGeometry(2.86,3.02,0.74,44,1,true),
+  var wall=new THREE.Mesh(new THREE.CylinderGeometry(2.86,3.02,0.74,36,1,true),
     new THREE.MeshStandardMaterial({map:stoneTex,roughness:0.95,side:THREE.DoubleSide}));
   wall.position.y=0.58;wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
   /* 海水紋飾帶：深青底、金色波浪，廟宇風格 */
@@ -11508,7 +11622,7 @@ function buildPool(){
     gg.fillStyle="#f0c75e";gg.fillRect(0,9,w,3);gg.fillRect(0,h-12,w,3);
   });
   waveTex.wrapS=THREE.RepeatWrapping;waveTex.repeat.set(4,1);
-  var band=new THREE.Mesh(new THREE.CylinderGeometry(2.92,2.98,0.4,44,1,true),
+  var band=new THREE.Mesh(new THREE.CylinderGeometry(2.92,2.98,0.4,36,1,true),
     new THREE.MeshStandardMaterial({map:waveTex,roughness:0.72,side:THREE.DoubleSide}));
   band.position.y=0.55;band.castShadow=true;band.receiveShadow=true;g.add(band);
   /* 池底：青綠馬賽克 */
@@ -11522,22 +11636,22 @@ function buildPool(){
     gg.beginPath();gg.arc(w/2,h/2,58,0,6.29);gg.stroke();
     gg.beginPath();gg.arc(w/2,h/2,96,0,6.29);gg.stroke();
   });
-  var poolFloor=new THREE.Mesh(new THREE.CircleGeometry(2.86,44),
+  var poolFloor=new THREE.Mesh(new THREE.CircleGeometry(2.86,36),
     new THREE.MeshStandardMaterial({map:floorTex,roughness:0.55}));
   poolFloor.rotation.x=-Math.PI/2;poolFloor.position.y=0.3;poolFloor.receiveShadow=true;g.add(poolFloor);
   /* 池底許願幣，金光閃閃 */
   for(var ci=0;ci<30;ci++){
     var ca=ci*2.39996,cr=1.12+((ci*37)%100)/100*1.32;
     var coin=cyl(0.075,0.075,0.02,ci%5===0?0xd8d8de:0xf0c75e,
-      Math.cos(ca)*cr,0.322+(ci%3)*0.008,Math.sin(ca)*cr,g,16,0.3,0.85);
+      Math.cos(ca)*cr,0.322+(ci%3)*0.008,Math.sin(ca)*cr,g,10,0.3,0.85);
     coin.rotation.y=ci*1.7;
   }
   /* 池沿：青石壓邊＋金線＋紅線 */
-  var rim=new THREE.Mesh(new THREE.TorusGeometry(2.84,0.17,14,52),mat(0xaebbbc,0.9));
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(2.84,0.17,10,44),mat(0xaebbbc,0.9));
   rim.rotation.x=Math.PI/2;rim.position.y=0.95;rim.castShadow=true;rim.receiveShadow=true;g.add(rim);
-  var rimGold=new THREE.Mesh(new THREE.TorusGeometry(2.68,0.035,8,52),mat(0xd4a44a,0.35,0.8));
+  var rimGold=new THREE.Mesh(new THREE.TorusGeometry(2.68,0.035,6,44),mat(0xd4a44a,0.35,0.8));
   rimGold.rotation.x=Math.PI/2;rimGold.position.y=0.9;g.add(rimGold);
-  var rimRed=new THREE.Mesh(new THREE.TorusGeometry(2.99,0.045,8,52),mat(0x9c2b23,0.65));
+  var rimRed=new THREE.Mesh(new THREE.TorusGeometry(2.99,0.045,6,44),mat(0x9c2b23,0.65));
   rimRed.rotation.x=Math.PI/2;rimRed.position.y=0.79;g.add(rimRed);
   /* 水面：清澈見魚 */
   var waterTex=canvasTex(256,256,function(gg,w,h){
@@ -11548,7 +11662,7 @@ function buildPool(){
     for(var r2=0;r2<7;r2++){gg.beginPath();gg.arc(w/2,h/2,16+r2*17,0.4,5.4);gg.stroke();}
     for(var sp=0;sp<70;sp++){gg.fillStyle="rgba(255,255,255,0.35)";gg.fillRect((sp*53)%w,(sp*89)%h,4,2);}
   });
-  poolWater=new THREE.Mesh(new THREE.CircleGeometry(2.72,44),
+  poolWater=new THREE.Mesh(new THREE.CircleGeometry(2.72,36),
     new THREE.MeshStandardMaterial({map:waterTex,bumpMap:waterTex,bumpScale:0.02,transparent:true,opacity:0.52,roughness:0.08,metalness:0.05,envMapIntensity:1.1,depthWrite:false}));
   poolWater.rotation.x=-Math.PI/2;poolWater.position.y=0.79;poolWater.renderOrder=3;g.add(poolWater);
   /* 中央擺件：假山＋龍門＋金鯉躍龍門 */
@@ -11634,6 +11748,7 @@ function buildPool(){
       var tf=ell(0.11,0.018,0.24,mat(spotCol,0.55),sd3*0.07,0,-0.17,tailG);
       tf.rotation.y=sd3*0.42;
     });
+    mergeRigidParts(fish);freezeLeaves(fish,null); /* 錦鯉零件合併，尾巴照常擺 */
     var fscale=0.85+((k*29)%40)/100;
     fish.scale.set(fscale,fscale,fscale);
     var baseY=0.56+(k%3)*0.045;
@@ -11728,7 +11843,7 @@ function buildPool(){
   [[0.03,0],[0.15,-0.05],[0.22,-0.2],[0.27,-0.4],[0.32,-0.55],[0.34,-0.62]].forEach(function(pt){
     bellPts2.push(new THREE.Vector2(pt[0],pt[1]));
   });
-  var poolBell=new THREE.Mesh(new THREE.LatheGeometry(bellPts2,34),
+  var poolBell=new THREE.Mesh(new THREE.LatheGeometry(bellPts2,28),
     mat(0xd9ac4e,0.28,0.9));
   poolBell.position.y=-0.3;poolBell.castShadow=true;pivot.add(poolBell);
   var poolBellRim=new THREE.Mesh(new THREE.TorusGeometry(0.325,0.034,9,36),mat(0xb8862e,0.32,0.88));
@@ -11760,11 +11875,11 @@ function buildBell(){
   /* 祈願鐘 */
   var bellPts=[];
   [[0.12,0],[0.42,-0.12],[0.62,-0.5],[0.72,-1.0],[0.78,-1.45],[0.86,-1.62],[0.8,-1.72]].forEach(function(p){bellPts.push(new THREE.Vector2(p[0],p[1]));});
-  bellMesh=new THREE.Mesh(new THREE.LatheGeometry(bellPts,36),mat(0x9a7a34,0.34,0.88));
+  bellMesh=new THREE.Mesh(new THREE.LatheGeometry(bellPts,28),mat(0x9a7a34,0.34,0.88));
   bellMesh.position.set(-0.55,3.42,0);bellMesh.castShadow=true;g.add(bellMesh);
-  var bellBand=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.05,10,40),mat(0xd4a44a,0.3,0.9));
+  var bellBand=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.05,8,32),mat(0xd4a44a,0.3,0.9));
   bellBand.rotation.x=Math.PI/2;bellBand.position.set(-0.55,1.95,0);g.add(bellBand);
-  var bellBand2=new THREE.Mesh(new THREE.TorusGeometry(0.68,0.04,10,40),mat(0x7e5f24,0.4,0.85));
+  var bellBand2=new THREE.Mesh(new THREE.TorusGeometry(0.68,0.04,8,32),mat(0x7e5f24,0.4,0.85));
   bellBand2.rotation.x=Math.PI/2;bellBand2.position.set(-0.55,2.55,0);g.add(bellBand2);
   for(var i=0;i<18;i++){
     var a=i/18*6.283;
@@ -11906,6 +12021,7 @@ function addWishTag(parent,pre,wordOverride){
   tag.rotation.z=((slot*53)%10-5)*0.008;
   tag.userData.ph=Math.random()*6.28;
   WISH_BOARD_WORDS.push({word:word,mine:!pre});
+  mergeRigidParts(tag); /* 紅繩、銅珠、紅穗合併，整牌微晃照常 */
   tag.children.forEach(function(o){o.updateMatrix();o.matrixAutoUpdate=false;}); /* 牌身零件固定，整牌微晃即可 */
   parent.add(tag);wishTags.push(tag);
   return tag;
@@ -12136,7 +12252,7 @@ function buildLampWall(){
     for(var k=0;k<110;k++){gg.beginPath();gg.arc((k*67)%w,(k*113)%h,2.8,0,6.29);gg.fill();}
   });
   coreTex.wrapS=coreTex.wrapT=THREE.RepeatWrapping;coreTex.repeat.set(3,2);
-  var core=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.42,3.5,28),
+  var core=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.42,3.5,20),
     new THREE.MeshStandardMaterial({map:coreTex,bumpMap:coreTex,bumpScale:0.25,roughness:0.52,metalness:0.3}));
   core.position.y=1.75;core.castShadow=true;core.receiveShadow=true;lampTower.add(core);
   cyl(0.1,0.1,4.15,0xd4a44a,0,2.05,0,lampTower,14,0.32,0.85);
@@ -12164,7 +12280,7 @@ function buildLampWall(){
   for(var row=0;row<rows;row++){
     var y=0.55+row*0.52;
     [y-0.24,y+0.27].forEach(function(ry){
-      var ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,0.032,8,48),mat(0xd4a44a,0.36,0.8));
+      var ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,0.032,6,36),mat(0xd4a44a,0.36,0.8));
       ring.rotation.x=Math.PI/2;ring.position.y=ry;lampTower.add(ring);
     });
     for(var col=0;col<cols;col++){
@@ -12199,10 +12315,10 @@ function buildLampWall(){
   });
   tileTex.wrapS=THREE.RepeatWrapping;tileTex.repeat.set(4,1);
   [[1.42,0.52,3.82],[1.02,0.44,4.22]].forEach(function(cf){
-    var cap=new THREE.Mesh(new THREE.ConeGeometry(cf[0],cf[1],40,1,true),
+    var cap=new THREE.Mesh(new THREE.ConeGeometry(cf[0],cf[1],32,1,true),
       new THREE.MeshStandardMaterial({map:tileTex,roughness:0.62,side:THREE.DoubleSide}));
     cap.position.y=cf[2];cap.castShadow=true;lampTower.add(cap);
-    var capTrim=new THREE.Mesh(new THREE.TorusGeometry(cf[0]-0.02,0.04,8,52),mat(0xf0c75e,0.36,0.8));
+    var capTrim=new THREE.Mesh(new THREE.TorusGeometry(cf[0]-0.02,0.04,6,40),mat(0xf0c75e,0.36,0.8));
     capTrim.rotation.x=Math.PI/2;capTrim.position.y=cf[2]-cf[1]/2;lampTower.add(capTrim);
     for(var tip=0;tip<12;tip++){
       var ta=tip/12*Math.PI*2;
@@ -12509,14 +12625,42 @@ function buildXiaoren(){
 function buildHand(skinMat,side,h,opts){
   opts=opts||{};
   if(opts.simple){
-    /* 節日人潮背景香客的簡化手：掌＋併攏四指＋拇指，遠看自然、省效能 */
+    /* 一般香客的輕量手：手掌＋四根分開併攏的手指＋拇指，
+       手指整組可彎握（拿香、合十、提包都看得出握），
+       合併後每隻手只剩三個零件，幾十位香客不再被手指拖卡；
+       主角與廟務人員仍用逐節真手指。 */
     var sh2=new THREE.Group();
-    ell(h*0.023,h*0.033,h*0.009,skinMat,0,-h*0.033,0,sh2);
-    var fing=ell(h*0.021,h*0.04,h*0.008,skinMat,0,-h*0.082,0,sh2);
-    fing.rotation.x=-0.12;
-    var th2=ell(h*0.008,h*0.026,h*0.008,skinMat,side*h*0.02,-h*0.045,h*0.004,sh2);
-    th2.rotation.z=side*0.4;
-    sh2.userData.setGrip=function(){};sh2.userData.baseGripK=0;
+    ell(h*0.0165,h*0.026,h*0.0095,skinMat,0,-h*0.002,0,sh2);          /* 手腕連前臂 */
+    ell(h*0.0235,h*0.033,h*0.0082,skinMat,0,-h*0.033,h*0.0005,sh2);   /* 手掌 */
+    var thenar2=ell(h*0.012,h*0.024,h*0.009,skinMat,side*h*0.011,-h*0.028,h*0.0025,sh2);
+    thenar2.rotation.z=-side*0.3;                                      /* 大魚際 */
+    ell(h*0.0205,h*0.011,h*0.0078,skinMat,0,-h*0.056,h*0.0005,sh2);   /* 指根墊 */
+    var fingerG2=new THREE.Group();
+    fingerG2.position.set(0,-h*0.06,h*0.001);
+    sh2.add(fingerG2);
+    var fLen2=[0.0415,0.0465,0.043,0.0325],fRad2=[0.00485,0.005,0.00485,0.00425];
+    var fX2=[0.0141,0.0047,-0.0047,-0.0139],fBaseY2=[-0.0008,0,-0.0012,-0.0042];
+    for(var fi2=0;fi2<4;fi2++){
+      var fl=h*fLen2[fi2],fr=h*fRad2[fi2];
+      var fseg=ell(fr,fl*0.54,fr*0.86,skinMat,side*fX2[fi2]*h,fBaseY2[fi2]*h-fl*0.46,0,fingerG2);
+      fseg.rotation.x=-0.1;                                            /* 手指併攏微彎 */
+      ell(fr*0.88,fr*1.15,fr*0.78,skinMat,side*fX2[fi2]*h,fBaseY2[fi2]*h-fl*0.96,h*0.0018,fingerG2); /* 指尖收圓 */
+    }
+    var thumbG2=new THREE.Group();
+    thumbG2.position.set(side*h*0.0175,-h*0.024,h*0.0035);
+    sh2.add(thumbG2);
+    var thSeg=ell(h*0.006,h*0.026,h*0.0053,skinMat,0,-h*0.02,0,thumbG2);
+    thSeg.rotation.x=-0.12;
+    ell(h*0.0048,h*0.007,h*0.0042,skinMat,0,-h*0.044,h*0.0028,thumbG2); /* 拇指尖 */
+    sh2.userData.setGrip=function(gk,tgk){
+      gk=Math.max(0,Math.min(1,gk));tgk=tgk==null?gk:Math.max(0,Math.min(1,tgk));
+      fingerG2.rotation.x=-(0.03+0.92*gk);   /* 四指整組捲握香腳／把手 */
+      thumbG2.rotation.z=side*(0.36-0.28*tgk);
+      thumbG2.rotation.x=-(0.08+0.5*tgk);
+    };
+    sh2.userData.fingerG=fingerG2;sh2.userData.thumbG=thumbG2;
+    sh2.userData.side=side;sh2.userData.baseGripK=0;
+    sh2.userData.setGrip(0,0);
     return sh2;
   }
   var curl=opts.curl==null?1:opts.curl;
@@ -12694,7 +12838,7 @@ function buildHuman(cfg){
     ell(h*0.034,h*0.072,h*0.037,legMat,0,-shinLen*0.24,-h*0.01,knee);
     limbDown(knee,0,shinLen,h*0.034,h*0.023,legMat);
     if(!cfg.skirt){
-      var cuff=new THREE.Mesh(new THREE.TorusGeometry(h*0.03,h*0.01,8,12),bottomMat);
+      var cuff=new THREE.Mesh(new THREE.TorusGeometry(h*0.03,h*0.01,6,10),bottomMat);
       cuff.rotation.x=Math.PI/2;cuff.position.y=-shinLen+h*0.018;knee.add(cuff);
     }else if(child){
       limbDown(knee,-shinLen+h*0.085,h*0.085,h*0.024,h*0.021,texMat(0xf6efdd,"fabric",0.9));
@@ -12719,7 +12863,7 @@ function buildHuman(cfg){
     [[h*0.168,-skirtLen],[h*0.14,-skirtLen*0.66],[h*0.112,-skirtLen*0.3],[h*0.086,-h*0.01],[h*0.078,h*0.035]].forEach(function(p){
       skirtPts.push(new THREE.Vector2(p[0],p[1]));
     });
-    var skirtGeo=new THREE.LatheGeometry(skirtPts,32);
+    var skirtGeo=new THREE.LatheGeometry(skirtPts,24);
     var posAttr=skirtGeo.attributes.position;
     for(var vi=0;vi<posAttr.count;vi++){
       var vx=posAttr.getX(vi),vz=posAttr.getZ(vi);
@@ -12733,9 +12877,9 @@ function buildHuman(cfg){
     var skirt=new THREE.Mesh(skirtGeo,texMat(cfg.bottom,"pleat",0.86));
     skirt.castShadow=true;skirt.receiveShadow=true;skirt.userData.noMerge=true; /* 裙襬頂點會動，不合併 */
     skirtGroup.add(skirt);
-    var hem=new THREE.Mesh(new THREE.TorusGeometry(h*0.168,h*0.008,8,24),texMat(0xf6e8c8,"fabric",0.85));
+    var hem=new THREE.Mesh(new THREE.TorusGeometry(h*0.168,h*0.008,6,18),texMat(0xf6e8c8,"fabric",0.85));
     hem.rotation.x=Math.PI/2;hem.position.y=-skirtLen;hem.scale.set(1,0.9,1);skirtGroup.add(hem);
-    var waist=new THREE.Mesh(new THREE.TorusGeometry(h*0.074,h*0.0065,8,20),texMat(shadeHex(cfg.bottom,0.9),"fabric",0.85));
+    var waist=new THREE.Mesh(new THREE.TorusGeometry(h*0.074,h*0.0065,6,16),texMat(shadeHex(cfg.bottom,0.9),"fabric",0.85));
     waist.rotation.x=Math.PI/2;waist.scale.set(1,0.8,1);waist.position.y=h*0.02;
     skirtGroup.add(waist);skirtWaistRef=waist;
   }
@@ -12747,7 +12891,7 @@ function buildHuman(cfg){
   [[h*0.084,0],[waistR,torsoLen*0.34],[chestR,torsoLen*0.68],[h*0.076,torsoLen*0.92],[h*0.04,torsoLen]].forEach(function(p){
     torsoPts.push(new THREE.Vector2(p[0],p[1]));
   });
-  var torso=new THREE.Mesh(new THREE.LatheGeometry(torsoPts,20),topMat);
+  var torso=new THREE.Mesh(new THREE.LatheGeometry(torsoPts,16),topMat);
   torso.scale.z=0.72;torso.castShadow=true;torso.receiveShadow=true;torsoG.add(torso);
   /* 上衣下襬：垂下來蓋住裙腰／褲頭，彎腰跪拜時跟著上身一起動，
      腰部與裙子之間不再出現分離的圓環與空隙 */
@@ -12755,7 +12899,7 @@ function buildHuman(cfg){
   [[h*0.094,-h*0.06],[h*0.092,-h*0.02],[h*0.084,h*0.03],[h*0.072,h*0.09]].forEach(function(p){
     tailPts.push(new THREE.Vector2(p[0],p[1]));
   });
-  var shirtTail=new THREE.Mesh(new THREE.LatheGeometry(tailPts,20),topMat);
+  var shirtTail=new THREE.Mesh(new THREE.LatheGeometry(tailPts,16),topMat);
   shirtTail.scale.z=0.74;shirtTail.castShadow=true;shirtTail.receiveShadow=true;torsoG.add(shirtTail);
   [-1,1].forEach(function(s){
     var shSlope=ell(h*0.04,h*0.02,h*0.034,topMat,s*shoulderX*0.8,torsoLen*0.95,0,torsoG);
@@ -12781,7 +12925,7 @@ function buildHuman(cfg){
     var belly=ell(h*0.09,h*0.118,h*0.084,topMat,0,torsoLen*0.3,h*0.062,torsoG);
     belly.rotation.x=0.1;
     ell(h*0.082,h*0.08,h*0.072,topMat,0,torsoLen*0.1,h*0.048,torsoG);
-    var bellyBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.088,h*0.009,8,20),
+    var bellyBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.088,h*0.009,6,16),
       texMat(shadeHex(cfg.top,0.82),"fabric",0.85));
     bellyBand.rotation.x=Math.PI/2-0.35;bellyBand.position.set(0,torsoLen*0.44,h*0.045);
     bellyBand.scale.set(1,0.82,1);torsoG.add(bellyBand); /* 肚子上方的孕婦裝腰線 */
@@ -12791,7 +12935,7 @@ function buildHuman(cfg){
     var fold=ell(h*0.007,torsoLen*0.36,h*0.008,foldMat,fx*h,torsoLen*0.48,-h*0.056,torsoG);
     fold.rotation.z=fx*0.8;
   });
-  var hemBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.08,h*0.006,8,20),foldMat);
+  var hemBand=new THREE.Mesh(new THREE.TorusGeometry(h*0.08,h*0.006,6,16),foldMat);
   hemBand.rotation.x=Math.PI/2;hemBand.position.y=torsoLen*0.06;hemBand.scale.set(1,0.74,1);
   torsoG.add(hemBand);
   /* 手臂：肩膀在身體外側，袖子貼合手臂，手掌完整露在身側 */
@@ -12817,12 +12961,12 @@ function buildHuman(cfg){
       /* 長袖到手腕，袖口在腕上，不在腰邊出現一圈白環 */
       limbDown(el,0,foreLen,h*0.021,h*0.015,topMat);
       ell(h*0.019,h*0.046,h*0.019,topMat,0,-foreLen*0.3,-h*0.002,el);
-      var cuff2=new THREE.Mesh(new THREE.TorusGeometry(h*0.019,h*0.007,8,14),
+      var cuff2=new THREE.Mesh(new THREE.TorusGeometry(h*0.019,h*0.007,6,10),
         texMat(shadeHex(cfg.top,0.68),"fabric",0.85)); /* 袖口用衣色深一階，不再是白色一圈像白手套 */
       cuff2.rotation.x=Math.PI/2;cuff2.position.y=-foreLen+h*0.012;el.add(cuff2);
     }
     var hand=buildHand(texMat(shadeHex(skin,0.88),"skin",0.58),side,h,
-      {curl:cfg.gripHands?2.35:0.72,soft:true,simple:!!cfg.lowDetail,grooveMat:texMat(shadeHex(skin,0.68),"skin",0.65)}); /* 正常膚色手：手指併攏，收驚婆捲握香與鈴 */
+      {curl:cfg.gripHands?2.35:0.72,soft:true,simple:!(cfg.detailHands||cfg.gripHands),grooveMat:texMat(shadeHex(skin,0.68),"skin",0.65)}); /* 主角與廟務逐節真手指；一般香客輕量手，手指併攏可彎握 */
     hand.position.y=-foreLen+h*0.004;el.add(hand);
     return {sh:sh,el:el,hand:hand};
   }
@@ -12840,7 +12984,7 @@ function buildHuman(cfg){
     serene:false,blush:female,mood:cfg.mood||"calm"});
   /* 髮型：髮帽貼合頭型、額前留髮際，不用一塊瀏海壓住臉 */
   function hairCap(theta,tilt){
-    var cap=new THREE.Mesh(new THREE.SphereGeometry(1,22,14,0,Math.PI*2,0,theta),hairMat);
+    var cap=new THREE.Mesh(new THREE.SphereGeometry(1,17,11,0,Math.PI*2,0,theta),hairMat);
     cap.scale.set(rx*1.05,headR*1.04,rz*1.06);
     cap.position.set(0,cy+headR*0.04,-rz*0.04);
     cap.rotation.x=tilt;cap.castShadow=true;headG.add(cap);
@@ -12860,7 +13004,7 @@ function buildHuman(cfg){
     var hairline=ell(rx*0.8,headR*0.15,rz*0.28,hairMat,0,cy+headR*0.68,rz*0.5,headG);
     hairline.rotation.x=-0.4;
     ell(headR*0.38,headR*0.33,headR*0.38,hairMat,0,cy+headR*0.78,-rz*0.78,headG);
-    var twist=new THREE.Mesh(new THREE.TorusGeometry(headR*0.26,headR*0.075,8,22),hairMat);
+    var twist=new THREE.Mesh(new THREE.TorusGeometry(headR*0.26,headR*0.075,6,16),hairMat);
     twist.position.set(0,cy+headR*0.78,-rz*0.8);twist.rotation.x=1.1;headG.add(twist);
     var pin=cyl(headR*0.03,headR*0.03,headR*1.0,0xd4a44a,0,cy+headR*0.84,-rz*0.78,headG,8,0.35,0.7);
     pin.rotation.z=1.25;
@@ -13392,6 +13536,7 @@ function disposeGroup(g){
   });
 }
 function createPlayer(cfg){
+  cfg.detailHands=true; /* 主角近距離看得到，逐節真手指 */
   var hadPlayer=!!player;
   if(player){scene.remove(player.human.g);disposeGroup(player.human.g);}
   var hu=buildHuman(cfg);
@@ -14641,7 +14786,7 @@ function createNPCs(){
     npcs.push(comforter);
   }
   /* 廟公（解籤）：沒事時拿掃帚清潔廟殿，在殿內幾處輪流掃地 */
-  var mgCfg=Object.assign({},CHAR_TYPES[2],{top:0xf2ead8,bottom:0x3a3f4a,hat:true,h:1.66});
+  var mgCfg=Object.assign({},CHAR_TYPES[2],{top:0xf2ead8,bottom:0x3a3f4a,hat:true,h:1.66,detailHands:true});
   var mg=buildHuman(mgCfg);
   mg.g.position.set(-6.2,0.36,-9.7);mg.g.rotation.y=0.35;mg.pose="sweep";
   scene.add(mg.g);
@@ -14663,7 +14808,7 @@ function createNPCs(){
   sp.g.traverse(function(o){o.userData.npc=shoujingNPC;});
   npcs.push(shoujingNPC);
   /* 廟務人員：拿抹布清潔神桌，在供桌左右兩端來回擦拭 */
-  var stCfg=Object.assign({},CHAR_TYPES[1],{top:0xf2ead8,bottom:0x3a3f4a,h:1.6,skirt:false});
+  var stCfg=Object.assign({},CHAR_TYPES[1],{top:0xf2ead8,bottom:0x3a3f4a,h:1.6,skirt:false,detailHands:true});
   var st=buildHuman(stCfg);
   st.g.position.set(-2.0,0.36,-9.3);st.g.rotation.y=Math.PI;st.pose="wipe";
   decorateStaff(st);
@@ -14674,7 +14819,7 @@ function createNPCs(){
   st.g.traverse(function(o){o.userData.npc=staffNPC;});
   npcs.push(staffNPC);
   /* 陪扛天香的廟務人員：平常站在金香部旁，選天香時走過來一起扛 */
-  var hpCfg=Object.assign({},CHAR_TYPES[0],{top:0xf2ead8,bottom:0x3a3f4a,h:1.72,skin:0xeab98f}); /* 男工作人員：一致制服 */
+  var hpCfg=Object.assign({},CHAR_TYPES[0],{top:0xf2ead8,bottom:0x3a3f4a,h:1.72,skin:0xeab98f,detailHands:true}); /* 男工作人員：一致制服 */
   var hp=buildHuman(hpCfg);
   decorateHelper(hp);
   hp.g.position.set(7.55,0,1.15);hp.g.rotation.y=-2.2;hp.pose="idle";
@@ -14691,7 +14836,7 @@ function createNPCs(){
   helperNPC.gongProp=gongProp;
   helperNPC.goldProp=makeGoldStackProp(hp); /* 選大龍香時幫忙拿金紙去供桌 */
   /* 拿梯子的工作人員：平常在金香部旁，插天香／大龍香時拿梯子過來架好扶穩 */
-  var ldCfg=Object.assign({},CHAR_TYPES[1],{top:0xf2ead8,bottom:0x3a3f4a,skirt:false,h:1.66,skin:0xf0bd94}); /* 女工作人員拿梯子 */
+  var ldCfg=Object.assign({},CHAR_TYPES[1],{top:0xf2ead8,bottom:0x3a3f4a,skirt:false,h:1.66,skin:0xf0bd94,detailHands:true}); /* 女工作人員拿梯子 */
   var ld=buildHuman(ldCfg);
   decorateHelper(ld);
   ld.g.position.set(8.15,0,1.75);ld.g.rotation.y=-2.4;ld.pose="idle";
@@ -14742,7 +14887,7 @@ function createNPCs(){
   mc.g.traverse(function(o){o.userData.npc=maleCleaner;});
   npcs.push(maleCleaner);
   /* 筊杯集中處旁的工作人員：協助身心障礙香客撿筊歸位 */
-  var jsCfg=Object.assign({},CHAR_TYPES[1],{top:0xf2ead8,bottom:0x3a3f4a,skirt:false,h:1.62,skin:0xf0bd94});
+  var jsCfg=Object.assign({},CHAR_TYPES[1],{top:0xf2ead8,bottom:0x3a3f4a,skirt:false,h:1.62,skin:0xf0bd94,detailHands:true});
   var js=buildHuman(jsCfg);
   decorateUniform(js,"廟務",false);
   js.g.position.set(3.85,0.36,-9.05);js.g.rotation.y=-0.6;js.pose="pray";
@@ -15861,7 +16006,7 @@ function buildParadeGeneral(faceColor,robeBase,armorCss,weapon){
   [[0.03,-1.0],[0.58,-1.0],[0.57,-0.8],[0.52,-0.42],[0.46,-0.02],[0.43,0.08]].forEach(function(pt){
     skirtPts.push(new THREE.Vector2(pt[0],pt[1]));
   });
-  var skirtGeo=new THREE.LatheGeometry(skirtPts,32);
+  var skirtGeo=new THREE.LatheGeometry(skirtPts,24);
   var skPos=skirtGeo.attributes.position;
   for(var svi=0;svi<skPos.count;svi++){
     var svx=skPos.getX(svi),svz=skPos.getZ(svi),svy=skPos.getY(svi);
@@ -18806,71 +18951,34 @@ function freezeStaticScene(){
   outdoorPools.forEach(function(o){mark(o.m);});
   facadeSpots.forEach(function(sp){mark(sp);mark(sp.target);});
   scene.updateMatrixWorld(true);
-  /* 靜態合併：同材質的靜態零件（牆、柱、供桌、神像、樹木等幾千個）
-     合成一個網格一次畫完，繪製呼叫從幾千次降到幾百次，
-     電腦與手機的 CPU 都輕鬆很多，畫面長相完全不變。
-     透明、隱藏、會動、被點擊偵測的物件都不合併。 */
+  try{mergeFadeGroup();}catch(e){if(window.console&&console.warn)console.warn("淡出合併略過",e);}
+  /* 靜態合併：同貼圖、同光澤的靜態零件（牆、柱、供桌、神像、樹木等幾千個）
+     不分顏色合成少數網格一次畫完（顏色烘進頂點色，長相完全不變），
+     繪製呼叫從幾千次降到幾十次，電腦與手機的 CPU 都輕鬆很多。
+     透明、隱藏、會動、被點擊偵測、日夜會改亮度的物件都不合併。 */
   try{
     var mergeGroups=new Map(),mergedAway=[];
     scene.traverse(function(o){
-      if(!o.isMesh||o.children.length||dyn.has(o)||Array.isArray(o.material)||!o.material||o.material.transparent)return; /* 有子物件的不合併，免得子物件被一起移除 */
+      if(!o.isMesh||o.children.length||dyn.has(o)||o.userData.noMerge)return; /* 有子物件的不合併，免得子物件被一起移除 */
       if(o.morphTargetInfluences&&o.morphTargetInfluences.length)return;
       var g=o.geometry;
       if(!g||!g.attributes.position||!g.attributes.normal)return;
-      var names=Object.keys(g.attributes);
-      for(var ni=0;ni<names.length;ni++)
-        if(["position","normal","uv"].indexOf(names[ni])<0)return;
       if(o.matrixWorld.determinant()<0)return; /* 鏡像縮放不合併，避免面翻轉 */
       var p=o;
       while(p){if(!p.visible)return;p=p.parent;}
-      /* 同材質全場合成一個網格：廟區不大，整場一起畫比幾百次繪製呼叫便宜很多，電腦版不再被呼叫數拖住 */
-      var key=o.material.uuid+"|"+(o.castShadow?1:0)+"|"+(o.receiveShadow?1:0)+
-        "|"+o.renderOrder+"|"+(g.attributes.uv?1:0);
-      if(!mergeGroups.has(key))mergeGroups.set(key,{mat:o.material,
-        cast:o.castShadow,recv:o.receiveShadow,order:o.renderOrder,items:[]});
-      mergeGroups.get(key).items.push(o);
+      var key=mergeGroupKey(o);
+      if(!key)return;
+      if(!mergeGroups.has(key))mergeGroups.set(key,{key:key,srcMat:o.material,
+        cast:false,recv:false,order:o.renderOrder,items:[]});
+      var mg0=mergeGroups.get(key);
+      mg0.cast=mg0.cast||o.castShadow;mg0.recv=mg0.recv||o.receiveShadow;
+      mg0.items.push(o);
     });
     mergeGroups.forEach(function(gr){
       if(gr.items.length<2)return; /* 兩件以上就合併，繪製呼叫再降 */
-      var totalV=0,totalI=0;
-      gr.items.forEach(function(o){
-        var g=o.geometry;
-        totalV+=g.attributes.position.count;
-        totalI+=g.index?g.index.count:g.attributes.position.count;
-      });
-      var hasUv=!!gr.items[0].geometry.attributes.uv;
-      var pos=new Float32Array(totalV*3),nor=new Float32Array(totalV*3);
-      var uv=hasUv?new Float32Array(totalV*2):null;
-      var idx=new Uint32Array(totalI);
-      var vOff=0,iOff=0;
-      var v=new THREE.Vector3(),nm=new THREE.Matrix3();
-      gr.items.forEach(function(o){
-        var g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
-        nm.getNormalMatrix(o.matrixWorld);
-        for(var i=0;i<pa.count;i++){
-          v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);
-          pos[(vOff+i)*3]=v.x;pos[(vOff+i)*3+1]=v.y;pos[(vOff+i)*3+2]=v.z;
-          v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();
-          nor[(vOff+i)*3]=v.x;nor[(vOff+i)*3+1]=v.y;nor[(vOff+i)*3+2]=v.z;
-          if(uv&&ua){uv[(vOff+i)*2]=ua.getX(i);uv[(vOff+i)*2+1]=ua.getY(i);}
-        }
-        if(g.index){
-          for(var j=0;j<g.index.count;j++)idx[iOff+j]=vOff+g.index.getX(j);
-          iOff+=g.index.count;
-        }else{
-          for(var j2=0;j2<pa.count;j2++)idx[iOff+j2]=vOff+j2;
-          iOff+=pa.count;
-        }
-        vOff+=pa.count;
-        mergedAway.push(o);
-      });
-      var geo=new THREE.BufferGeometry();
-      geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-      geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
-      if(uv)geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
-      geo.setIndex(new THREE.BufferAttribute(idx,1));
-      geo.computeBoundingSphere();
-      var mesh=new THREE.Mesh(geo,gr.mat);
+      var geo=buildMergedGeometry(gr.items,function(o){return o.matrixWorld;});
+      gr.items.forEach(function(o){mergedAway.push(o);});
+      var mesh=new THREE.Mesh(geo,mergedMaterialFor(gr.key,gr.srcMat));
       mesh.castShadow=gr.cast;mesh.receiveShadow=gr.recv;mesh.renderOrder=gr.order;
       mesh.matrixAutoUpdate=false;
       scene.add(mesh);
@@ -18945,9 +19053,9 @@ function animate(){
   }else fastFrames=0;
   if(costMs>0&&costMs<500){
     frameMsAvg=frameMsAvg*0.82+costMs*0.18;
-    if(++qualityFrames>=18){
+    if(++qualityFrames>=12){ /* 還卡就更快降載，不讓玩家等 */
       qualityFrames=0;
-      if(frameMsAvg>(G.started?18.5:24)){
+      if(frameMsAvg>(G.started?18:24)){
         /* 非常卡就一次降兩級，不讓玩家慢慢等它一級一級降 */
         var jumps=frameMsAvg>42?3:(frameMsAvg>30?2:1);
         for(var ji=0;ji<jumps;ji++){
