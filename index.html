@@ -211,7 +211,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.14</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.15</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -240,7 +240,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.14</div>
+    <div id="verTag">新版 v7.15</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="charGrid"></div>
@@ -24066,6 +24066,62 @@ function init(){
   else window.addEventListener("notice-accepted",beginBuild,{once:true});
 }
 setTimeout(init,30);
+</script>
+<script>
+/* 維護模式即時同步（v7.15）：分享版與 GitHub 版打開時即時讀取
+   創作者後台維護狀態檔 maintenance.json（後台切換維護時由小助理
+   更新此檔），每 15 秒再確認一次。後台開維護＝這裡全屏顯示
+   「廟宇維護中」擋住開始參拜；後台關維護＝自動恢復，不用改檔案、
+   不用重新發布。已在參拜中的不中斷。 */
+(function(){
+  var STATE_URL="https://miss081120-collab.github.io/mazu-temple-game/maintenance.json";
+  var maint=null, maintMsg="廟宇整理中，請稍後再來參拜。", gotAnswer=false;
+  try{
+    var cached=localStorage.getItem("mazuMaintenance");
+    if(cached){var c=JSON.parse(cached);maint=!!c.maintenance;if(c.message)maintMsg=c.message;}
+  }catch(e){}
+  var ov=document.createElement("div");
+  ov.id="maintOverlay";
+  ov.setAttribute("role","alert");
+  ov.style.cssText="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:rgba(26,15,10,.96);color:#f7ecd4;font-family:inherit";
+  ov.innerHTML="<div style='font-size:30px;font-weight:900;color:#f3d9a4;letter-spacing:.12em'>廟宇維護中</div>"+
+    "<div id='maintOverlayMsg' style='font-size:18px;line-height:1.7;max-width:420px'></div>"+
+    "<div style='font-size:14px;color:#c9b18a'>請稍後再來參拜，願您平安順心。</div>";
+  document.body.appendChild(ov);
+  function started(){return typeof G!=="undefined"&&G.started;}
+  function apply(){
+    var show=maint===true&&!started();
+    ov.style.display=show?"flex":"none";
+    var m=document.getElementById("maintOverlayMsg");
+    if(m)m.textContent=maintMsg;
+    var bs=document.getElementById("btnStart");
+    if(bs&&show){bs.disabled=true;bs.dataset.maintLocked="1";bs.textContent=maintMsg;}
+    else if(bs&&maint===false&&bs.dataset.maintLocked){
+      delete bs.dataset.maintLocked;
+      if(typeof sceneReady!=="undefined"&&sceneReady){bs.disabled=false;bs.textContent=started()?"換好，繼續參拜":"前往媽祖廟";}
+      else bs.textContent="廟宇準備中…";
+    }
+  }
+  function check(){
+    fetch(STATE_URL+"?t="+Date.now(),{cache:"no-store"})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+      .then(function(j){
+        gotAnswer=true;
+        maint=!!j.maintenance;
+        if(j.message)maintMsg=String(j.message);
+        try{localStorage.setItem("mazuMaintenance",JSON.stringify({maintenance:maint,message:maintMsg}));}catch(e){}
+        apply();
+      })
+      .catch(function(){/* 讀不到狀態檔：維持上次已知狀態，15 秒後再試 */});
+  }
+  apply();
+  check();
+  setInterval(check,15000);
+  setInterval(apply,800);
+  /* 第一次打開又完全讀不到狀態檔、也沒有上次紀錄時，8 秒後先開放，
+     避免網路問題把玩家永遠擋在門外；之後讀到維護中仍會擋下未開始的參拜。 */
+  setTimeout(function(){if(!gotAnswer&&maint===null){maint=false;apply();}},8000);
+})();
 </script>
 </body>
 </html>
