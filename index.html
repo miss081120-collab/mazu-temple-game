@@ -208,7 +208,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.40</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.42</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -237,7 +237,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.40</div>
+    <div id="verTag">新版 v7.42</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -18302,8 +18302,8 @@ function updateParade(dt,t){
     });
   }
 }
-/* 步驟提示說話（v7.39 台灣腔）：只留步驟提示說話，預錄語音
-   （九步＋圓滿共十句，台灣腔女聲、台灣說法，與後台版同一套錄音），不依賴手機中文語音，
+/* 步驟提示說話（v7.42 溫柔女聲版）：只留步驟提示說話，預錄語音
+   （九步＋圓滿共十句，溫柔女聲、台灣說法、語速放慢、音量調清楚），不依賴手機中文語音，
    手機沒有中文語音引擎也聽得到。香客對話只顯示對話框、
    進香團廣播只顯示提示字，都不出聲，不會把步驟提示蓋掉。 */
 var _stepVoiceEls=[],_stepVoiceIdx=-1,_talkDuckTimer=null,_stepVoicePreloading=false;
@@ -18312,7 +18312,7 @@ function stepVoiceEl(idx){
     var el=new Audio();
     el.preload="auto";
     el.volume=1;
-    el.src="assets/step-voice-"+idx+".mp3?v=739";
+    el.src="assets/step-voice-"+idx+".mp3?v=742";
     _stepVoiceEls[idx]=el;
   }
   return _stepVoiceEls[idx];
