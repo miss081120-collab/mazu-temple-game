@@ -208,7 +208,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
         <button class="noticeBtn primary" id="btnNoticeClear" type="button">我清楚了，開始遊戲</button>
         <button class="noticeBtn" id="btnNoticeUnclear" type="button">我還不清楚</button>
       </div>
-      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.43</span></p>
+      <p class="noticeSmall">願您帶著輕鬆、平安的心情，參觀這座想像中的媽祖廟。<br><span style="opacity:.75">v7.44</span></p>
     </div>
     <div id="noticeExplain" hidden>
       <h1>沒關係，我們慢慢說</h1>
@@ -237,7 +237,7 @@ body.viewing #hud,body.viewing #sideBtns,body.viewing #joy,body.viewing #joyHint
 <div id="start">
   <div id="startCard">
     <button id="btnStartFold" type="button">收合 ▾</button>
-    <div id="verTag">新版 v7.43</div>
+    <div id="verTag">新版 v7.44</div>
     <h1>模擬線上參拜<br>媽祖娘娘</h1>
     <p class="lead">天上聖母慈悲護佑。請選一位信徒，<br>跟著步驟，一禮一禮誠心完成九禮參拜。</p>
     <div id="announceBar" role="status"><span class="announceTag">公 告</span><span id="announceText"></span></div>
@@ -13497,7 +13497,7 @@ var G={
   started:false,charCfg:randomOutfit(CHAR_TYPES[1]),name:"信徒",step:0,fortune:0,busy:false,completed:false,
   records:{qian:[],lamps:[],wishes:[]},
   hasGoldPaper:false,goldRetrieved:false,shuwenOnGold:false,goldPlacedByStaff:false,goldStaffTrip:false,putDown:false,hasShuwen:false,shuwenDone:false,gotJinxiang:false,bigIncensePending:false,offeringPlaced:false,incenseKind:"清香",incenseLit:false,heldKind:null,heldLit:false,currentQian:null,qianConfirmed:false,qianTopic:"平安",
-  lampCount:5,musicOn:true,carryWalk:false,carryingLantern:false,shoujingAsked:false,qianAsked:false,jiaoAsked:false,poolAsked:false,lampAsked:false
+  lampCount:5,musicOn:true,carryWalk:false,carryingLantern:false,shoujingAsked:false,qianAsked:false,jiaoAsked:false,poolAsked:false,lampAsked:false,extraQian:false
 };
 var player=null,npcs=[],helperNPC=null,camAz=0,camPolar=1.1,camDist=9.8,camTarget=new THREE.Vector3(0,1.35,12.6);
 var viewing=false,viewT=0,viewLook=new THREE.Vector3(0,3.9,-5.5); /* 先欣賞廟宇外觀 */
@@ -22495,7 +22495,7 @@ function askQianPermission(){
               "</p><p><b>要繼續擲筊問賜籤嗎？</b>要就原地撿起筊杯再擲，聖筊才抽籤。</p>"+
               '<div class="mBtns"><button class="mBtn primary" id="mAgain">要，繼續問賜籤</button>'+
               '<button class="mBtn" id="mChange2">換籤類型</button>'+
-              '<button class="mBtn" id="mSkip2">不要，跳過</button></div>');
+              '<button class="mBtn" id="mSkip2">'+(G.extraQian?"不要，回選單":"不要，跳過")+'</button></div>');
             $("mAgain").onclick=function(){closeModal();ctl.again();};
             $("mChange2").onclick=function(){
               changeQianTopic(function(){closeModal();ctl.again();},showFail);
@@ -22503,7 +22503,8 @@ function askQianPermission(){
             $("mSkip2").onclick=function(){
               closeModal();
               ctl.finish(function(){
-                advance(2,"好，先不求籤。接著擲筊請示，要不要都可以選。");
+                if(G.extraQian)finishExtraQian("好，先不求籤。",2);
+                else advance(2,"好，先不求籤。接著擲筊請示，要不要都可以選。");
               });
             };
           };
@@ -22540,7 +22541,7 @@ function drawQian(){
     var idx=Math.floor(Math.random()*60),d=QIAN[idx];
     G.currentQian={no:idx+1,ganzhi:d[0],grade:d[1],poem:d[2],jie:d[3],shengyi:d[4],topic:G.qianTopic,recorded:false};
     G.qianConfirmed=false;
-    G.step=5;updateHUD(); /* 求籤（第五禮）抽完接擲筊（第六禮） */
+    if(!G.extraQian)G.step=5;updateHUD(); /* 求籤（第五禮）抽完接擲筊（第六禮）；圓滿後求籤不跳回步驟 */
     G.busy=false;player.human.pose="pray";
     sfxBell(false);
     showQianPaper(G.currentQian);
@@ -22843,10 +22844,10 @@ function throwJiao(askCb){
           var desc=result==="xiao"?"兩片筊平面朝上，娘娘笑了——這支籤還沒說準。":"兩片筊凸面朝上，娘娘搖頭——這支籤不是給您的。";
           var showRedraw=function(){
             showModal("<h2>擲筊結果："+name+"</h2><p>"+desc+"</p>"+
-              "<p>第"+cnNum(q.no)+"籤<b>不記錄</b>。<b>要繼續擲筊嗎？</b>要就原地撿起筊杯、重新抽籤再擲，直到聖筊；想問別的事可以換籤類型再抽；不要才把筊杯歸位，跳過求籤。</p>"+
+              "<p>第"+cnNum(q.no)+"籤<b>不記錄</b>。<b>要繼續擲筊嗎？</b>要就原地撿起筊杯、重新抽籤再擲，直到聖筊；想問別的事可以換籤類型再抽；"+(G.extraQian?"不要才把筊杯歸位，回圓滿選單。":"不要才把筊杯歸位，跳過求籤。")+"</p>"+
               '<div class="mBtns"><button class="mBtn primary" id="mRedraw">要，重新抽籤再擲</button>'+
               '<button class="mBtn" id="mChange3">換籤類型</button>'+
-              '<button class="mBtn" id="mGiveUp">不要，跳過</button></div>');
+              '<button class="mBtn" id="mGiveUp">'+(G.extraQian?"不要，回選單":"不要，跳過")+'</button></div>');
             $("mRedraw").onclick=function(){
               closeModal();
               ctl.pickup(function(){drawQian();}); /* 筊杯拿在手上重抽，擲時直接在媽祖前擲 */
@@ -22860,7 +22861,8 @@ function throwJiao(askCb){
             $("mGiveUp").onclick=function(){
               closeModal();G.currentQian=null;
               ctl.finish(function(){
-                advance(2,"好，先不求籤。接著擲筊請示，要不要都可以選。");
+                if(G.extraQian)finishExtraQian("好，先不求籤。",2);
+                else advance(2,"好，先不求籤。接著擲筊請示，要不要都可以選。");
               });
             };
           };
@@ -22898,12 +22900,13 @@ function showMiaogong(q,confirmed){
     "<p>記住，心誠、行善，娘娘自然護佑。籤詩收好，照著聖意慢慢做就對了。</p>"+
     "</div></div>"+
     '<div class="mBtns"><button class="mBtn" id="mRec">看籤詩紀錄</button>'+
-    '<button class="mBtn primary" id="mNext">繼續參拜</button></div>');
+    '<button class="mBtn primary" id="mNext">'+(G.extraQian?"回圓滿選單":"繼續參拜")+'</button></div>');
   if(miaogongNPC)talkTo(miaogongNPC);
   $("mRec").onclick=function(){showQianRecords(function(){showMiaogong(q,confirmed);});};
   $("mNext").onclick=function(){
-    closeModal();hideJiao();G.currentQian=null;
-    advance(16,"籤詩已記錄，廟公解籤完成。");
+    closeModal();hideJiao();
+    if(G.extraQian)finishExtraQian("籤詩已記錄，廟公解籤完成。",16);
+    else{G.currentQian=null;advance(16,"籤詩已記錄，廟公解籤完成。");}
   };
 }
 function qianRecordText(){
@@ -23438,6 +23441,7 @@ function openCompleteMenu(first){
     '<button class="mBtn" data-x="tree">祈願版</button>'+
     '<button class="mBtn" data-x="treeview">觀看祈願版</button>'+
     '<button class="mBtn" data-x="sky">放天燈許願</button>'+
+    '<button class="mBtn" data-x="qian">求籤</button>'+
     '<button class="mBtn" data-x="records">籤詩紀錄</button>'+
     '<button class="mBtn" data-x="lampwall">光明燈牆</button>'+
     '<button class="mBtn" data-x="jiaoask">擲筊問事</button>'+
@@ -23458,6 +23462,7 @@ function openCompleteMenu(first){
       else if(x==="treeview")goStation("tree",viewWishBoard);
       else if(x==="sky")askSkyLantern(function(){openCompleteMenu(false);});
       else if(x==="lampwall")showLampWall();
+      else if(x==="qian")extraQian();
       else if(x==="jiaoask")extraJiaoAsk();
       else if(x==="watch")extraWatchParade();
       else if(x==="again")restartWorship(true);
@@ -23515,6 +23520,34 @@ function endWatchParade(){
     setTimeout(function(){aimCameraForStep();refreshActionBtn();},700);
   }
   refreshActionBtn();
+}
+function finishExtraQian(msg,gain){
+  /* 圓滿後求籤收尾：回圓滿選單，不跳回參拜步驟 */
+  G.extraQian=false;G.currentQian=null;G.busy=false;G.carryWalk=false;
+  if(gain)G.fortune+=gain;
+  if(player)player.human.pose="pray";
+  updateHUD();
+  if(msg)toast(msg,3600);
+  openCompleteMenu(false);
+}
+function extraQian(){
+  /* 圓滿後求籤：走完整求籤流程（選籤類型→擲筊問賜籤→搖籤筒抽籤→
+     擲筊確認→籤詩櫃選籤→廟公解籤），求完回圓滿選單 */
+  G.extraQian=true;
+  toast("好，前往媽祖爐旁求籤。",3200);
+  G.busy=true;G.carryWalk=true;player.human.pose=incensePose();
+  aimCameraForStation("qian");
+  goStation("qian",function(){
+    G.carryWalk=false;G.busy=false;
+    faceToward(0,-12.85);
+    showModal("<h2>求籤</h2><p>選想問的事。求籤前先擲筊問媽祖是否賜籤，聖筊才抽籤；笑筊或陰筊會問您要不要繼續。</p>"+
+      "<label>籤類型</label>"+chipsHTML("qianTopicChips",QIAN_TOPICS,G.qianTopic)+
+      '<div class="mBtns"><button class="mBtn primary" id="mGo">先擲筊問賜籤</button>'+
+      '<button class="mBtn" id="mBack">返回選單</button></div>');
+    wireChips("qianTopicChips",function(v){G.qianTopic=v;});
+    $("mBack").onclick=function(){G.extraQian=false;openCompleteMenu(false);};
+    $("mGo").onclick=function(){closeModal();askQianPermission();};
+  });
 }
 function extraJiaoAsk(){
   showModal("<h2>擲筊問事</h2><p>不抽籤，只擲筊向媽祖娘娘請示。先想好要問的事，寫下來或心裡默念都可以；走到媽祖娘娘前雙掌合十稟報，再擲筊看娘娘的回應。</p>"+
@@ -24054,7 +24087,7 @@ function restartWorship(countPlay){
   cushionWalk=null;cushionPicking=false;
   if(playerCushion!=null&&cushionTaken[playerCushion]==="player")cushionTaken[playerCushion]=null;
   playerCushion=null;
-  G.step=0;G.fortune=0;G.completed=false;G.busy=false;G.shoujingAsked=false;G.qianAsked=false;G.jiaoAsked=false;G.poolAsked=false;G.lampAsked=false;
+  G.step=0;G.fortune=0;G.completed=false;G.busy=false;G.shoujingAsked=false;G.qianAsked=false;G.jiaoAsked=false;G.poolAsked=false;G.lampAsked=false;G.extraQian=false;
   G.hasGoldPaper=false;G.goldRetrieved=false;G.hasShuwen=false;G.shuwenDone=false;G.shuwenOnGold=false;
   if(shuwenOnGoldMesh)shuwenOnGoldMesh.visible=false;G.currentQian=null;G.carryWalk=false;G.carryingLantern=false;
   G.gotJinxiang=false;G.incenseLit=false;
